@@ -1,0 +1,2063 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HeteroEval · 异构模型评估控制台</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%232563eb'/%3E%3Cpath d='m18 8 8.5 4.8v9.6L18 27l-8.5-4.6v-9.6L18 8Zm-8.5 4.8 8.5 4.8 8.5-4.8M18 17.6V27' fill='none' stroke='white' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/marked@15.0.12/lib/marked.umd.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --surface: #fff; --background: #f8fafc; --line: #e2e8f0;
+      --text: #0f172a; --body: #334155; --muted: #64748b; --quiet: #475569;
+      --blue: #2563eb; --green: #10b981; --amber: #f59e0b; --red: #ef4444; --violet: #7c3aed;
+      --sidebar: 220px; --topbar: 56px;
+      --shadow: 0 1px 2px rgb(15 23 42 / .045);
+      font-family: Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { background: var(--background); color: var(--text); margin: 0; font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+    h1, h2, h3, p, pre, dl, dd { margin: 0; }
+    button, input, select, textarea { font: inherit; font-variant-numeric: tabular-nums; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+    .icon { display: inline-block; vertical-align: middle; width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .mono { font: 12px/1.55 "Cascadia Code", "SFMono-Regular", Consolas, monospace; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .nowrap { white-space: nowrap; }
+    .wrap { overflow-wrap: anywhere; min-width: 0; }
+    .secondary-line { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .grow { flex: 1 1 auto; }
+    .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 20; width: var(--sidebar); display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); }
+    .brand { height: 76px; padding: 0 19px; display: flex; align-items: center; gap: 10px; flex: none; }
+    .brand-mark { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 10px; background: var(--blue); color: white; box-shadow: 0 2px 5px rgb(37 99 235 / .2); flex: none; }
+    .brand-mark .icon { width: 22px; height: 22px; }
+    .brand-name { font-size: 17px; font-weight: 750; line-height: 1.2; letter-spacing: -.45px; }
+    .brand-sub { color: var(--muted); font-size: 11px; margin-top: 3px; letter-spacing: .04em; }
+    .nav { display: grid; gap: 5px; padding: 8px 12px; }
+    .nav button { display: flex; align-items: center; gap: 10px; text-align: left; width: 100%; min-height: 41px; background: transparent; color: var(--quiet); border: 1px solid transparent; border-radius: 8px; padding: 8px 9px; font-weight: 600; font-size: 13px; white-space: nowrap; }
+    .nav button:hover { background: #f1f5f9; color: var(--text); }
+    .nav button[aria-current="page"] { color: #1d4ed8; background: #eff6ff; border-color: #dbeafe; }
+    .nav button .icon { width: 17px; height: 17px; }
+    .sidebar-foot { margin-top: auto; padding: 16px 17px; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 12px; }
+    .topbar { position: sticky; top: 0; margin-left: var(--sidebar); z-index: 15; height: var(--topbar); background: var(--surface); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; column-gap: 18px; padding: 0 26px; }
+    .top-title { display: flex; gap: 9px; align-items: center; font-size: 14px; font-weight: 650; white-space: nowrap; }
+    .top-title .icon { color: var(--muted); }
+    .top-actions, .infra-bar, .actions, .chips { display: flex; gap: 8px; align-items: center; }
+    .actions, .chips { flex-wrap: wrap; }
+    .pill { display: flex; align-items: center; gap: 6px; white-space: nowrap; border: 1px solid var(--line); border-radius: 100px; color: var(--quiet); background: #f8fafc; padding: 4px 9px; font-size: 11px; }
+    .pill strong { color: var(--text); font-weight: 650; }
+    .pill-count { margin-left: 2px; color: var(--muted); }
+    .dot { width: 7px; height: 7px; border-radius: 100%; background: #94a3b8; display: inline-block; flex: none; }
+    .dot.on { background: var(--green); box-shadow: 0 0 0 3px #d1fae5; }
+    .dot.off { background: var(--red); }
+    main { margin-left: var(--sidebar); padding: 28px 26px 52px; min-width: 0; }
+    .view { max-width: 1700px; margin: 0 auto; }
+    .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 19px; }
+    .page-head h1 { font-size: clamp(23px, 2vw, 30px); line-height: 1.24; font-weight: 750; letter-spacing: -.035em; }
+    .page-head p, .card-head p { color: var(--muted); margin-top: 6px; }
+    .page-head p { font-size: 13px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); min-width: 0; }
+    .card + .card, .section-gap { margin-top: 16px; }
+    .card-head { padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .card-head h2, .card-head h3 { font-size: 15px; font-weight: 700; }
+    .card-head p { font-size: 12px; margin-top: 3px; }
+    .border-head { border-bottom: 1px solid var(--line); }
+    .grid-4, .grid-3, .grid-2 { display: grid; gap: 14px; }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-2 > .card, .grid-3 > .card, .grid-4 > .card { margin: 0; }
+    .kpi { padding: 15px 16px; min-height: 118px; }
+    .kpi-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; color: var(--quiet); font-size: 12px; font-weight: 650; }
+    .kpi-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; line-height: 1.15; font-size: clamp(23px, 2.2vw, 29px); font-weight: 750; letter-spacing: -.045em; margin: 9px 0 5px; }
+    .kpi-unit { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0; }
+    .kpi-meta { color: var(--muted); font-size: 11px; }
+    .glyph { width: 30px; height: 30px; border-radius: 8px; display: inline-grid; place-items: center; flex: none; }
+    .glyph .icon { width: 17px; height: 17px; }
+    .blue { background: #eff6ff; color: #1d4ed8; }
+    .green { background: #ecfdf5; color: #047857; }
+    .amber { background: #fffbeb; color: #92400e; }
+    .red { background: #fef2f2; color: #b91c1c; }
+    .violet { background: #f5f3ff; color: #6d28d9; }
+    .gray { background: #f1f5f9; color: #475569; }
+    .chart-card { overflow: hidden; }
+    .chart-box { width: 100%; height: 290px; }
+    .chart-wide { height: 255px; }
+    .chart-note { height: 100%; display: grid; place-items: center; padding: 16px; color: var(--muted); font-size: 13px; }
+    .empty { min-height: 152px; padding: 24px; display: grid; justify-items: center; align-content: center; gap: 8px; text-align: center; }
+    .empty .glyph { width: 41px; height: 41px; border-radius: 11px; }
+    .empty .glyph .icon { width: 21px; height: 21px; }
+    .empty strong { font-size: 15px; }
+    .empty p { color: var(--muted); max-width: 380px; font-size: 13px; }
+    .empty .btn { margin-top: 4px; }
+    .dashboard-empty { min-height: 214px; background-image: radial-gradient(#dbe7fb 1px, transparent 1px); background-size: 18px 18px; }
+    .dashboard-empty-inner { padding: 18px 24px; background: rgb(255 255 255 / .94); border-radius: 14px; }
+    .btn { display: inline-flex; justify-content: center; align-items: center; gap: 6px; white-space: nowrap; background: white; color: var(--body); border: 1px solid #dbe3ee; min-height: 35px; padding: 6px 11px; border-radius: 7px; font-weight: 650; font-size: 12px; box-shadow: var(--shadow); }
+    .btn:hover:not(:disabled) { background: #f8fafc; border-color: #b8c6d9; }
+    .btn .icon { width: 15px; height: 15px; }
+    .btn-primary { background: var(--blue); color: white; border-color: var(--blue); }
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; border-color: #1d4ed8; }
+    .btn-warn { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+    .btn-warn:hover:not(:disabled) { background: #fef3c7; border-color: #fbbf24; }
+    .btn-danger { color: #b91c1c; border-color: #fecaca; }
+    .btn-danger:hover:not(:disabled) { background: #fef2f2; border-color: #f87171; }
+    .btn-sm { min-height: 29px; padding: 4px 7px; font-size: 11px; }
+    .icon-btn { width: 34px; height: 34px; padding: 0; flex: none; }
+    .pill, .btn, .field, .badge { max-width: 100%; }
+    .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 13px 16px; }
+    .search { position: relative; flex: 0 1 290px; }
+    .search .icon { position: absolute; top: 50%; transform: translateY(-50%); left: 10px; color: var(--muted); pointer-events: none; width: 16px; height: 16px; }
+    .search input { padding-left: 32px; }
+    .field { color: var(--text); background: white; border: 1px solid #dbe3ee; border-radius: 7px; padding: 7px 10px; min-height: 35px; width: 100%; min-width: 0; font-size: 13px; }
+    .field:hover { border-color: #b9c8dc; }
+    .field:focus { border-color: var(--blue); outline: 2px solid #bfdbfe; outline-offset: 0; }
+    .field[readonly] { background: #f8fafc; color: var(--quiet); }
+    .field::placeholder { color: #64748b; }
+    textarea.field { min-height: 70px; resize: vertical; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 14px; }
+    .form-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .span-2 { grid-column: span 2; }
+    .span-all { grid-column: 1 / -1; }
+    .form-label { display: grid; gap: 5px; color: var(--body); font-size: 12px; font-weight: 650; min-width: 0; }
+    .help { color: var(--muted); font-size: 11px; font-weight: 400; }
+    .check { display: inline-flex; gap: 7px; align-items: center; color: var(--body); font-size: 12px; font-weight: 650; }
+    input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--blue); }
+    #judgeSwap { appearance: none; position: relative; width: 31px; height: 18px; border: 1px solid #cbd5e1; border-radius: 20px; background: #e2e8f0; cursor: pointer; }
+    #judgeSwap::after { content: ""; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: white; box-shadow: var(--shadow); }
+    #judgeSwap:checked { background: var(--blue); border-color: var(--blue); }
+    #judgeSwap:checked::after { left: 15px; }
+    .form-panel { padding: 15px 17px; }
+    .form-panel .actions { margin-top: 13px; }
+    .message { color: #b91c1c; font-size: 12px; overflow-wrap: anywhere; white-space: pre-line; }
+    .form-message { margin-top: 9px; }
+    .table-scroll { overflow: auto; width: 100%; }
+    table.data { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; }
+    .job-table { min-width: 1080px; }
+    .judge-table { min-width: 800px; }
+    .data th { background: #f8fafc; color: var(--quiet); font-size: 11px; white-space: nowrap; text-align: left; font-weight: 700; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+    .data td { padding: 12px; border-bottom: 1px solid #eef2f7; font-size: 12px; vertical-align: top; color: var(--body); }
+    .job-table :is(th, td) { padding-inline: 9px; }
+    .data tr:last-child td { border-bottom: 0; }
+    .data tbody tr:hover { background: #f8fafc; }
+    .data td strong { color: var(--text); font-weight: 650; }
+    .table-name { min-width: 120px; max-width: 190px; }
+    .table-actions { display: flex; flex-wrap: wrap; gap: 4px; min-width: 115px; }
+    .badge { display: inline-flex; gap: 4px; align-items: center; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 650; width: fit-content; overflow-wrap: anywhere; }
+    .bar { display: block; width: 100%; height: 5px; border-radius: 999px; background: #e8eef6; overflow: hidden; }
+    .bar > span { display: block; height: 100%; border-radius: 999px; background: var(--blue); transition: width .2s ease; }
+    .bar.violet > span { background: var(--violet); }
+    .bar.green > span { background: var(--green); }
+    .bar.amber > span { background: var(--amber); }
+    .progress-cell { min-width: 82px; }
+    .progress-cell .bar, .kpi .bar { margin: 6px 0 3px; }
+    .switches { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; background: #f1f5f9; border-radius: 8px; }
+    .switches button { border: 1px solid transparent; border-radius: 6px; background: none; padding: 4px 8px; font-weight: 600; font-size: 12px; color: var(--quiet); }
+    .switches [aria-pressed="true"] { color: #1d4ed8; background: #fff; border-color: #dbe3ee; box-shadow: var(--shadow); }
+    .diff-list, .detail-list { display: grid; gap: 11px; padding: 14px; }
+    .result { border: 1px solid var(--line); border-radius: 9px; padding: 12px; min-width: 0; }
+    .result-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 7px; font-weight: 650; }
+    .result-question { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+    .result-side { padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #f8fafc; min-width: 0; }
+    .result .grid-2 { margin-top: 10px; gap: 9px; }
+    .output { white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; max-height: 220px; background: #f1f5f9; border-radius: 7px; color: var(--body); padding: 9px 10px; font-size: 12px; line-height: 1.55; margin-top: 7px; }
+    .result-details { margin-top: 8px; min-width: 0; }
+    .result-details summary { cursor: pointer; font-weight: 650; color: var(--quiet); width: fit-content; }
+    .result-details.thinking summary { color: var(--violet); }
+    .endpoint { padding: 15px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .endpoint-title { display: flex; align-items: flex-start; gap: 9px; }
+    .endpoint-title h2 { font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+    .endpoint dl { display: grid; gap: 8px; }
+    .endpoint dt { color: var(--muted); font-size: 11px; }
+    .endpoint dd { color: var(--body); margin-top: 2px; }
+    .endpoint .actions { margin-top: auto; padding-top: 6px; border-top: 1px solid var(--line); }
+    .endpoint [data-action="delete-endpoint"] { margin-left: auto; }
+    .key-state { display: inline-flex; align-items: center; gap: 7px; color: var(--quiet); font-size: 12px; }
+    .report-paper { padding: clamp(16px, 3.2vw, 40px); min-height: 290px; min-width: 0; }
+    .markdown { max-width: 980px; margin: 0 auto; color: var(--body); overflow-wrap: anywhere; font-size: 14px; }
+    .markdown > * + * { margin-top: 13px; }
+    .markdown h1, .markdown h2, .markdown h3, .markdown h4, .markdown h5, .markdown h6 { color: var(--text); font-weight: 740; line-height: 1.3; margin-top: 21px; }
+    .markdown h1 { font-size: 26px; }
+    .markdown h2 { font-size: 20px; padding-bottom: 7px; border-bottom: 1px solid var(--line); }
+    .markdown h3 { font-size: 16px; }
+    .markdown ul, .markdown ol { padding-left: 21px; }
+    .markdown ul { list-style: disc; }
+    .markdown ol { list-style: decimal; }
+    .markdown hr { border: 0; border-top: 1px solid var(--line); }
+    .markdown a { color: #1d4ed8; text-decoration: underline; }
+    .markdown blockquote { margin-left: 0; border-left: 3px solid #93c5fd; background: #eff6ff; padding: 7px 11px; }
+    .markdown code { background: #eef2f7; padding: 1px 4px; border-radius: 4px; font-size: .94em; }
+    .markdown pre, .report-source { white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; background: #f1f5f9; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 12px; }
+    .markdown pre code { padding: 0; background: transparent; }
+    .markdown table { border-collapse: collapse; width: max-content; min-width: 100%; }
+    .markdown th, .markdown td { padding: 7px 10px; border: 1px solid var(--line); text-align: left; min-width: 65px; max-width: 310px; }
+    .markdown th { background: #f8fafc; font-weight: 700; }
+    .markdown .table-scroll { border-radius: 6px; }
+    dialog { border: 1px solid var(--line); border-radius: 12px; padding: 0; width: min(620px, calc(100vw - 28px)); max-height: min(88vh, 880px); color: var(--text); background: white; box-shadow: 0 22px 70px rgb(15 23 42 / .19); }
+    dialog::backdrop { background: rgb(15 23 42 / .37); }
+    .dialog-head { position: sticky; top: 0; z-index: 1; padding: 14px 17px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: white; border-bottom: 1px solid var(--line); }
+    .dialog-head h2 { font-size: 17px; font-weight: 740; overflow-wrap: anywhere; }
+    .dialog-body { padding: 16px 18px; }
+    .dialog-foot { position: sticky; bottom: 0; background: white; display: flex; justify-content: flex-end; gap: 8px; padding: 11px 17px; border-top: 1px solid var(--line); }
+    .drawer { width: min(720px, 100vw); height: 100dvh; max-height: 100dvh; max-width: 100vw; margin: 0 0 0 auto; inset: 0 0 0 auto; border-radius: 0; border-top: 0; border-bottom: 0; border-right: 0; }
+    .drawer-tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    .judge-dialog { width: min(840px, calc(100vw - 28px)); }
+    .toast-region { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: grid; gap: 6px; max-width: min(400px, calc(100vw - 32px)); }
+    .toast { border: 1px solid var(--line); border-left: 3px solid var(--green); border-radius: 8px; padding: 9px 12px; background: #fff; color: var(--body); box-shadow: 0 5px 18px rgb(15 23 42 / .1); overflow-wrap: anywhere; }
+    .toast.error { border-left-color: var(--red); }
+    .status-field { width: auto; max-width: 100%; }
+    .refreshing .icon { animation: spin .9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 1210px) {
+      .form-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .pill-count { font-size: 10px; }
+    }
+    @media (max-width: 950px) {
+      :root { --sidebar: 58px; }
+      .brand { padding: 0 11px; height: 62px; }
+      .brand-text, .nav span, .sidebar-foot span { display: none; }
+      .nav { padding: 6px 7px; }
+      .nav button { justify-content: center; padding: 8px; }
+      .sidebar-foot { padding: 16px 20px; }
+      main { padding: 22px 16px 38px; }
+      .topbar { padding: 0 13px; }
+    }
+    @media (max-width: 730px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #dashboardCharts > .grid-2 { grid-template-columns: minmax(0, 1fr); }
+      .topbar { height: auto; min-height: var(--topbar); padding-block: 7px; }
+      .top-actions, .infra-bar { gap: 5px; }
+      .infra-bar { flex-wrap: wrap; justify-content: flex-end; }
+      .pill { padding: 2px 5px; }
+      .pill-count { margin-left: 0; }
+      .page-head { flex-wrap: wrap; }
+    }
+    @media (max-width: 510px) {
+      main { padding: 16px 9px 28px; }
+      .grid-3, .result .grid-2 { grid-template-columns: minmax(0, 1fr); }
+      .top-title { font-size: 11px; white-space: normal; }
+      .top-title .icon { display: none; }
+      .pill { font-size: 10px; }
+      .kpi { padding: 10px; }
+      .kpi-head { font-size: 11px; }
+      .form-grid { grid-template-columns: minmax(0, 1fr); }
+      .span-2 { grid-column: auto; }
+      .search { flex-basis: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body class="antialiased tabular-nums">
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="i-brand" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.6 8-4.6M12 12v9M8 5.3l8 4.5"/></symbol>
+    <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.4"/><rect x="14" y="3" width="7" height="5" rx="1.4"/><rect x="14" y="12" width="7" height="9" rx="1.4"/><rect x="3" y="16" width="7" height="5" rx="1.4"/></symbol>
+    <symbol id="i-jobs" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><rect x="8" y="2" width="8" height="5" rx="1"/><path d="M8 12h8m-8 4h6"/></symbol>
+    <symbol id="i-compare" viewBox="0 0 24 24"><path d="M16 3l4 4-4 4M4 7h16M8 13l-4 4 4 4m12-4H4"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10zm0 0v7h7M8 14h8m-8 3h6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M19.7 12a8 8 0 0 0-13.1-6M4.3 12a8 8 0 0 0 13.1 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.7" cy="10.7" r="5.7"/><path d="m15 15 4 4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16M8 15l4-4 3 2 5-6"/><path d="M17 7h3v3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8 2 2-2 2 1 1-2 2-1-1-4 4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  </svg>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-brand"></use></svg></div>
+      <div class="brand-text"><div class="brand-name">HeteroEval</div><div class="brand-sub">异构模型评估</div></div>
+    </div>
+    <nav class="nav" aria-label="控制台导航">
+      <button type="button" data-view="dashboard" aria-label="AA 综合看板" aria-current="page" title="AA 综合看板"><svg class="icon" aria-hidden="true"><use href="#i-dashboard"></use></svg><span>AA 综合看板</span></button>
+      <button type="button" data-view="jobs" aria-label="评估任务中心" title="评估任务中心"><svg class="icon" aria-hidden="true"><use href="#i-jobs"></use></svg><span>评估任务中心</span></button>
+      <button type="button" data-view="perf" aria-label="性能压测中心" title="性能压测中心"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg><span>性能压测中心</span></button>
+      <button type="button" data-view="compare" aria-label="A/B 消融 &amp; 模型裁判" title="A/B 消融 &amp; 模型裁判"><svg class="icon" aria-hidden="true"><use href="#i-compare"></use></svg><span>A/B 消融 &amp; 模型裁判</span></button>
+      <button type="button" data-view="endpoints" aria-label="异构算力端点" title="异构算力端点"><svg class="icon" aria-hidden="true"><use href="#i-chip"></use></svg><span>异构算力端点</span></button>
+      <button type="button" data-view="cluster" aria-label="集群监控" title="集群监控"><svg class="icon" aria-hidden="true"><use href="#i-dashboard"></use></svg><span>集群监控</span></button>
+      <button type="button" data-view="reports" aria-label="评估报告中心" title="评估报告中心"><svg class="icon" aria-hidden="true"><use href="#i-report"></use></svg><span>评估报告中心</span></button>
+      <button type="button" data-view="energy" title="能效分析中心"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg><span>能效分析中心</span></button>
+    </nav>
+    <div class="sidebar-foot" title="本地工作区"><svg class="icon" aria-hidden="true"><use href="#i-terminal"></use></svg><span>本地工作区</span></div>
+  </aside>
+
+  <header class="topbar">
+    <div class="top-title"><svg class="icon" aria-hidden="true"><use id="viewIcon" href="#i-dashboard"></use></svg><span id="viewTitle">AA 综合看板</span></div>
+    <div class="top-actions">
+      <div class="infra-bar">
+        <div class="pill" id="gatewayPill"><span class="dot"></span><strong>Go 网关 8083</strong><span>探测中</span></div>
+        <div class="pill" id="schedulerPill"><span class="dot"></span><strong>Go GPU 调度器 8090</strong><span>探测中</span></div>
+      </div>
+      <button class="btn icon-btn" type="button" data-action="refresh" id="refreshButton" title="手动刷新" aria-label="手动刷新"><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="view" id="view-dashboard" aria-labelledby="dashboard-title">
+      <div class="page-head">
+        <div><h1 id="dashboard-title">模型评估概览</h1><p>在同一视图对照规则通过率、输出速度和首字延迟。</p></div>
+        <button type="button" class="btn" data-view="jobs">查看评估任务 <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+      </div>
+      <div class="grid-4" id="dashboardKpis"></div>
+      <div class="card dashboard-empty empty section-gap" id="dashboardEmpty">
+        <div class="dashboard-empty-inner empty">
+          <span class="glyph blue"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg></span>
+          <strong id="dashboardEmptyTitle">正在读取评估数据</strong>
+          <p id="dashboardEmptyText">完成评估后，可在这里查看速度与通过率的权衡。</p>
+          <button type="button" class="btn btn-primary" data-action="new-job"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>立即发起首轮评估</button>
+        </div>
+      </div>
+      <div class="section-gap" id="dashboardCharts" hidden>
+        <div class="grid-2">
+          <article class="card chart-card">
+            <div class="card-head">
+              <div><h2 id="paretoTitle">输出速度 vs 规则通过率</h2><p id="paretoHelp">帕累托前沿</p></div>
+              <div class="actions">
+                <div class="switches" aria-label="散点图指标">
+                  <button type="button" data-pareto="speed" aria-pressed="true">准确率 vs 输出速度 (tok/s)</button>
+                  <button type="button" data-pareto="cost" aria-pressed="false">准确率 vs 成本效率</button>
+                </div>
+                <select id="costCurrency" class="field status-field" aria-label="成本币种" hidden><option value="USD">USD</option><option value="CNY">CNY</option></select>
+              </div>
+            </div>
+            <div id="chartPareto" class="chart-box" role="img" aria-label="输出速度与规则通过率帕累托散点图"></div>
+          </article>
+          <article class="card chart-card">
+            <div class="card-head"><div><h2>通过率与首字延迟</h2><p>Accuracy (%) &amp; Avg TTFT (ms)</p></div></div>
+            <div id="chartBar" class="chart-box" role="img" aria-label="规则通过率柱状图与平均首字延迟折线图"></div>
+          </article>
+        </div>
+        <article class="card chart-card section-gap">
+          <div class="card-head"><div><h2>思考开销与通过率</h2><p>平均 Think Tokens vs Accuracy (%) · think / no_think 消融</p></div></div>
+          <div id="chartThink" class="chart-box chart-wide" role="img" aria-label="平均思考 Token 与规则通过率消融图"></div>
+        </article>
+        <article class="card chart-card section-gap">
+          <div class="card-head"><div><h2>按题型准确率</h2><p>同一数据集指纹和样本数，按各题型的通过题数 / 总题数</p></div>
+            <select id="categoryDataset" class="field status-field" aria-label="题型对比数据集"></select></div>
+          <div id="chartCategory" class="chart-box" role="img" aria-label="按题型准确率分组对比图"></div>
+            <div class="en" id="energyDaily" hidden></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="view" id="view-jobs" aria-labelledby="jobs-title" hidden>
+      <div class="page-head"><div><h1 id="jobs-title">评估任务</h1><p>追踪样本进度、流式指标和评估结果。</p></div></div>
+      <article class="card">
+        <div class="toolbar border-head">
+          <label class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><input class="field" id="jobSearch" type="search" aria-label="搜索评估任务" placeholder="搜索任务、模型、硬件或数据集"></label>
+          <select class="field status-field" id="jobStatus" aria-label="按状态筛选">
+            <option value="">全部状态</option><option value="pending">待执行</option><option value="running">运行中</option><option value="paused">已暂停</option><option value="failed">失败</option><option value="completed">已完成</option>
+          </select>
+          <span class="muted small grow" id="jobCount"></span>
+          <button class="btn" type="button" data-action="upload-dataset">上传 JSONL 数据集</button>
+          <button class="btn btn-primary" type="button" data-action="new-job"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>新建评估任务</button>
+        </div>
+        <div class="table-scroll" id="jobTableWrap" hidden tabindex="0" aria-label="评估任务列表，可横向滚动">
+          <table class="data job-table">
+            <thead><tr><th scope="col">任务 / ID</th><th scope="col">模型与硬件</th><th scope="col">数据集</th><th scope="col">状态与进度</th><th scope="col">规则通过率</th><th scope="col">TTFT Avg / P95</th><th scope="col" title="收到首段输出后，每生成一个 token 的平均耗时，取各题中位数">TPOT 中位数<span class="secondary-line">ms/token</span></th><th scope="col">tok/s</th><th scope="col">Think Tokens</th><th scope="col">断流数</th><th scope="col">操作</th></tr></thead>
+            <tbody id="jobsTable"></tbody>
+          </table>
+        </div>
+        <div id="jobsEmpty"></div>
+      </article>
+    </section>
+
+    <section class="view" id="view-compare" aria-labelledby="compare-title" hidden>
+      <div class="page-head"><div><h1 id="compare-title">A/B 消融与模型裁判</h1><p>按相同题号对齐样本，用位置交换复核裁判对答案顺序的敏感度。</p></div></div>
+      <article class="card form-panel">
+        <div class="form-grid form-four">
+          <label class="form-label">基线任务 A<select class="field" id="cmpJobA"></select></label>
+          <label class="form-label">对照任务 B<select class="field" id="cmpJobB"></select></label>
+          <label class="form-label">裁判端点<select class="field" id="judgeEp"></select></label>
+          <label class="form-label">临时裁判 Key<input class="field" id="judgeKey" type="password" autocomplete="new-password" placeholder="可留空，服务重启后失效"></label>
+        </div>
+        <div class="actions">
+          <label class="check"><input type="checkbox" id="judgeSwap" checked> Position-Swap 复核</label>
+          <span class="grow"></span>
+          <button type="button" class="btn" data-action="load-diff">加载逐题 Diff</button>
+          <button type="button" class="btn btn-primary" data-action="start-judge">发起 LLM-as-a-Judge</button>
+          <button type="button" class="btn" data-action="download-comparison"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>下载对比报告</button>
+        </div>
+        <p class="message" id="compareMessage" role="status" hidden></p>
+      </article>
+      <div class="grid-4 section-gap" id="judgeKpis"></div>
+      <article class="card section-gap">
+        <div class="card-head border-head"><div><h2>裁判记录</h2><p>选择一条记录查看逐题投票和裁判理由。</p></div></div>
+        <div class="table-scroll" id="judgeTableWrap" hidden tabindex="0" aria-label="裁判记录列表，可横向滚动">
+          <table class="data judge-table"><thead><tr><th scope="col">裁判 / ID</th><th scope="col">任务 A / B</th><th scope="col">状态与进度</th><th scope="col">A / B / 平</th><th scope="col">位置一致率</th><th scope="col">规则吻合率</th><th scope="col">操作</th></tr></thead><tbody id="judgeRunsTable"></tbody></table>
+        </div>
+        <div id="judgeEmpty"></div>
+      </article>
+      <article class="card">
+        <div class="card-head border-head">
+          <div><h2>逐题 Diff</h2><p id="diffCount">选择两项任务以查看逐题对照。</p></div>
+          <div class="switches" aria-label="Diff 筛选">
+            <button type="button" data-diff="all" aria-pressed="true">全部</button>
+            <button type="button" data-diff="changed" aria-pressed="false">仅差异题</button>
+            <button type="button" data-diff="b_improved" aria-pressed="false">B 提升</button>
+            <button type="button" data-diff="b_regressed" aria-pressed="false">B 退化</button>
+          </div>
+        </div>
+        <div id="diffResults"></div>
+      </article>
+    </section>
+
+    <section class="view" id="view-endpoints" aria-labelledby="endpoints-title" hidden>
+      <div class="page-head">
+        <div><h1 id="endpoints-title">异构算力端点</h1><p>集中管理模型连接、硬件标签与临时凭证。</p></div>
+        <button type="button" class="btn btn-primary" data-action="new-endpoint"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>新增/更新端点</button>
+      </div>
+      <div class="grid-3" id="endpointCards"></div>
+      <div id="endpointsEmpty"></div>
+    </section>
+
+    <section class="view" id="view-reports" aria-labelledby="reports-title" hidden>
+      <div class="page-head"><div><h1 id="reports-title">评估报告</h1><p>预览和导出实验结果、版本指纹及 A/B 差异。</p></div></div>
+      <article class="card form-panel">
+        <div class="form-grid form-four">
+          <label class="form-label">报告类型<select class="field" id="reportType"><option value="job">单任务报告</option><option value="compare">A/B 对比报告</option></select></label>
+          <label class="form-label span-2" id="reportJobField">评估任务<select class="field" id="reportJobSelect"></select></label>
+          <label class="form-label" id="reportAField" hidden>基线任务 A<select class="field" id="reportA"></select></label>
+          <label class="form-label" id="reportBField" hidden>对照任务 B<select class="field" id="reportB"></select></label>
+          <label class="form-label" id="reportJudgeField" hidden>附带裁判记录<select class="field" id="reportJudge"></select></label>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" data-action="preview-report">生成预览</button>
+          <div class="switches" aria-label="报告查看方式">
+            <button type="button" data-report-mode="rendered" aria-pressed="true">渲染视图</button>
+            <button type="button" data-report-mode="source" aria-pressed="false">Markdown 源码</button>
+          </div>
+          <span class="grow"></span>
+          <button type="button" class="btn" data-action="copy-report" id="copyReport" disabled><svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>一键复制</button>
+          <button type="button" class="btn" data-action="download-report" id="downloadReport" disabled><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>下载 .md</button>
+        </div>
+        <p class="form-message message" id="reportMessage" role="status" hidden></p>
+      </article>
+      <article class="card report-paper" id="reportPaper" aria-label="报告预览">
+        <div id="gpuReport" hidden></div>
+        <div id="energyReport" class="en" hidden></div>
+        <div id="reportPreview"></div>
+      </article>
+    </section>
+    <section class="view en" id="view-energy" hidden></section>
+    <section class="view" id="view-cluster" hidden></section>
+    <section class="view" id="view-perf" hidden></section>
+  </main>
+
+  <dialog id="jobDialog" aria-labelledby="jobDialogTitle">
+    <form id="jobForm">
+      <div class="dialog-head"><h2 id="jobDialogTitle">新建评估任务</h2><button type="button" class="btn icon-btn" data-action="close" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button></div>
+      <div class="dialog-body">
+        <div class="form-grid">
+          <label class="form-label span-2">任务名<input class="field" name="name" minlength="2" maxlength="120" placeholder="例如 Qwen3-14B · A100 · Math20" required autofocus></label>
+          <label class="form-label span-2">参评端点<select class="field" name="endpoint_id" id="jobEndpoint" required></select></label>
+          <label class="form-label">数据集<select class="field" name="dataset_name" id="jobDataset" required></select></label>
+          <label class="form-label">Prompt 模板<select class="field" name="prompt_template" id="jobPrompt" required></select></label>
+          <label class="form-label" id="jobSandboxField" hidden>代码执行环境<select class="field" name="sandbox_mode" id="jobSandbox"><option value="docker">Docker</option><option value="subprocess">本机子进程</option></select></label>
+          <label class="form-label">思考模式<select class="field" name="thinking_mode"><option value="default">default · 模型默认</option><option value="think">think · 开启思考</option><option value="no_think">no_think · 关闭思考</option></select></label>
+          <label class="form-label">并发度<input class="field" name="concurrency" type="number" value="2" min="1" max="16" required></label>
+          <label class="form-label">采样上限<input class="field" name="sample_limit" type="number" min="1" max="500" placeholder="留空则评估全集"></label>
+          <label class="form-label">Temperature<input class="field" name="temperature" type="number" value="0" min="0" max="2" step="any" required></label>
+          <label class="form-label">Max Tokens<input class="field" name="max_tokens" type="number" value="1536" min="32" max="16384" required></label>
+          <label class="form-label">临时 API Key<input class="field" name="runtime_api_key" type="password" autocomplete="new-password" placeholder="可选，仅保存在服务进程内存"></label>
+          <div id="evalEnergyPolicy" class="en span-2"></div>
+        </div>
+        <p class="form-message message" id="jobMessage" role="status" hidden></p>
+      </div>
+      <div class="dialog-foot"><button type="button" class="btn" data-action="close">取消</button><button type="submit" class="btn btn-primary">提交评估任务</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="endpointDialog" aria-labelledby="endpointDialogTitle">
+    <form id="endpointForm">
+      <div class="dialog-head"><h2 id="endpointDialogTitle">新增/更新端点</h2><button type="button" class="btn icon-btn" data-action="close" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button></div>
+      <div class="dialog-body">
+        <div class="form-grid">
+          <label class="form-label">端点 ID<input class="field" name="id" minlength="2" maxlength="64" placeholder="例如 glm-5090-p40" required></label>
+          <label class="form-label">显示名称<input class="field" name="name" minlength="2" maxlength="120" placeholder="例如 GLM 集群" required></label>
+          <label class="form-label span-2">OpenAI 兼容 Base URL<input class="field" name="base_url" type="url" minlength="5" placeholder="http://127.0.0.1:8083/v1" required></label>
+          <label class="form-label">模型名<input class="field" name="model_name" placeholder="请求体的 model 字段" required></label>
+          <label class="form-label">硬件标签<input class="field" name="hardware_tag" value="A100-40GB"></label>
+          <label class="form-label">精度<input class="field" name="precision" value="BF16"></label>
+          <label class="form-label">API Key 环境变量<input class="field" name="api_key_env" placeholder="例如 HETERO_XINFERENCE_API_KEY"></label>
+          <label class="form-label">单位成本 / 百万输出 Token<input class="field" name="cost_per_1m_tokens" type="number" min="0" step="any" value="0"><span class="help">填 0 表示未配置</span></label>
+          <label class="form-label">成本币种<select class="field" name="cost_currency"><option value="USD">USD · 美元</option><option value="CNY">CNY · 人民币</option></select></label>
+          <label class="form-label span-2">API Key<input class="field" name="runtime_api_key" type="password" autocomplete="new-password" placeholder="留空保留已配置的 Key"></label>
+          <label class="check span-2"><input type="checkbox" name="persist_api_key" checked> 加密保存到本机，平台重启后自动使用</label>
+          <label class="form-label span-2">备注<textarea class="field" name="notes"></textarea></label>
+          <label class="check span-2"><input type="checkbox" name="via_gateway" checked> 通过 Go 网关</label>
+        </div>
+        <p class="form-message message" id="endpointMessage" role="status" hidden></p>
+      </div>
+      <div class="dialog-foot"><button type="button" class="btn" data-action="close">取消</button><button type="submit" class="btn btn-primary">保存端点</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="keyDialog" aria-labelledby="keyTitle">
+    <form id="keyForm">
+      <div class="dialog-head"><h2 id="keyTitle">配置 API Key</h2><button type="button" class="btn icon-btn" data-action="close" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button></div>
+      <div class="dialog-body">
+        <p class="muted small wrap" id="keyEndpoint"></p>
+        <label class="form-label section-gap">API Key<input class="field" name="runtime_api_key" type="password" autocomplete="new-password" required autofocus></label>
+        <label class="check section-gap"><input type="checkbox" name="persist_api_key" checked> 加密保存到本机，平台重启后自动使用</label>
+        <p class="muted small">取消勾选时，本次 Key 使用到平台重启；届时恢复使用此前保存的 Key 或环境变量。</p>
+        <p class="form-message message" id="keyMessage" role="status" hidden></p>
+      </div>
+      <div class="dialog-foot"><button type="button" class="btn" data-action="close">取消</button><button type="submit" class="btn btn-primary">保存 Key</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="uploadDialog" aria-labelledby="uploadTitle">
+    <form id="uploadForm">
+      <div class="dialog-head"><h2 id="uploadTitle">上传 JSONL 数据集</h2><button type="button" class="btn icon-btn" data-action="close" aria-label="关闭上传"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button></div>
+      <div class="dialog-body">
+        <label class="form-label">JSONL 文件<input class="field" name="file" type="file" accept=".jsonl,application/jsonl" required>
+          <span class="help">每行一个题目，支持数学题、代码题或 A–D 单选题。请为新版本使用新文件名。</span></label>
+        <p class="form-message message" id="uploadMessage" role="status" hidden></p>
+      </div>
+      <div class="dialog-foot"><button type="button" class="btn" data-action="close">取消</button><button type="submit" class="btn btn-primary">上传数据集</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="reviewDialog" aria-labelledby="reviewTitle">
+    <form id="reviewForm">
+      <div class="dialog-head"><h2 id="reviewTitle">人工评审</h2><button type="button" class="btn icon-btn" data-action="close" aria-label="关闭评审"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button></div>
+      <div class="dialog-body">
+        <p class="small muted mono" id="reviewSample"></p>
+        <div class="form-grid section-gap">
+          <label class="form-label">判定<select class="field" name="human_label"><option value="">未判定</option><option value="pass">人工判对</option><option value="fail">人工判错</option><option value="uncertain">不确定</option></select></label>
+          <label class="form-label span-all">批注<textarea class="field" name="human_note" maxlength="4000"></textarea></label>
+        </div>
+        <p class="form-message message" id="reviewMessage" role="status" hidden></p>
+      </div>
+      <div class="dialog-foot"><button type="button" class="btn" data-action="close">取消</button><button type="submit" class="btn btn-primary">保存评审</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="drawer" id="jobDrawer" aria-labelledby="jobDrawerTitle">
+    <div class="dialog-head"><div><h2 id="jobDrawerTitle">逐题明细</h2><p class="mono muted" id="jobDrawerSub"></p></div><button type="button" class="btn icon-btn" data-action="close" aria-label="关闭明细"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button></div>
+    <div class="drawer-tools">
+      <div class="switches" aria-label="逐题结果筛选"><button type="button" data-detail="all" aria-pressed="true">全部</button><button type="button" data-detail="wrong" aria-pressed="false">仅看错题</button></div>
+      <div class="actions"><span class="small muted" id="detailCount"></span><button type="button" class="btn btn-sm" data-action="refresh-details">刷新明细</button></div>
+      <p class="small muted wrap" id="reviewSummary" aria-live="polite"></p>
+    </div>
+    <div id="jobDetails" aria-live="polite"></div>
+  </dialog>
+
+  <dialog class="judge-dialog" id="judgeDialog" aria-labelledby="judgeDialogTitle">
+    <div class="dialog-head"><div><h2 id="judgeDialogTitle">逐题裁判理由</h2><p class="mono muted" id="judgeDialogSub"></p></div><button type="button" class="btn icon-btn" data-action="close" aria-label="关闭裁判理由"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button></div>
+    <div id="judgeDetails" aria-live="polite"></div>
+  </dialog>
+
+  <div class="toast-region" id="toasts" role="status" aria-live="polite"></div>
+
+  <link rel="stylesheet" href="/static/resources.css">
+  <script src="/static/resources.js"></script>
+  <script>
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+  const state = {
+    view: "dashboard", scroll: {}, infra: null, infraFailed: false,
+    jobs: [], endpoints: [], datasets: [], prompts: [], judgeRuns: [], loaded: new Set(),
+    dataRequest: null, infraRequest: null, dashboardRevision: 0, drawnRevision: -1,
+    paretoMode: "speed", categoryKey: "", categorySequence: 0, reviewTarget: null, reviewsInFlight: new Set(),
+    comparison: null, diffFilter: "all", compareSequence: 0,
+    detail: null, detailSequence: 0, detailFilter: "all", judgeSequence: 0,
+    report: null, reportMode: "rendered", reportSequence: 0, keyEndpoint: null
+  };
+  const views = {
+    cluster: ["集群监控", "dashboard"],
+    perf: ["性能压测中心", "chart"],
+    energy: ["能效分析中心", "chart"],
+    dashboard: ["AA 综合看板", "dashboard"], jobs: ["评估任务中心", "jobs"],
+    compare: ["A/B 消融 & 模型裁判", "compare"], endpoints: ["异构算力端点", "chip"],
+    reports: ["评估报告中心", "report"]
+  };
+  const statuses = {
+    completed: ["已完成", "green"], pending: ["待执行", "gray"], running: ["运行中", "blue"],
+    paused: ["已暂停", "amber"], failed: ["失败", "red"]
+  };
+  const diffStatuses = {
+    both_pass: ["均通过", "green"], both_fail: ["均未通过", "gray"],
+    b_improved: ["B 提升", "green"], b_regressed: ["B 退化", "red"]
+  };
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+  }
+
+  function metric(value) {
+    return value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value))
+      ? Number(value) : null;
+  }
+
+  function num(value, digits = 0) {
+    const n = metric(value);
+    return n === null ? "—" : n.toLocaleString("en-US", {
+      minimumFractionDigits: digits, maximumFractionDigits: digits
+    });
+  }
+
+  function pct(value, digits = 1) {
+    const n = metric(value);
+    return n === null ? "—" : num(n * 100, digits) + "%";
+  }
+
+  const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+  const badge = (text, tone = "gray") => `<span class="badge ${tone}">${escapeHtml(text)}</span>`;
+  const statusBadge = status => badge(...(Object.hasOwn(statuses, status) ? statuses[status] : [status || "未知", "gray"]));
+  const empty = (title, text, symbol = "report") =>
+    `<div class="empty"><span class="glyph blue">${icon(symbol)}</span><strong>${escapeHtml(title)}</strong>${text ? `<p>${escapeHtml(text)}</p>` : ""}</div>`;
+  const actionAttr = (action, id) => `data-action="${action}" data-id="${escapeHtml(id)}"`;
+  const formVal = (form, name) => form.elements.namedItem(name);
+  const jobById = id => state.jobs.find(job => job.job_id === id);
+  const endpointById = id => state.endpoints.find(endpoint => endpoint.id === id);
+  const hasMetrics = job => Number(job.completed_samples) > 0 || job.status === "completed";
+
+  function progress(done, total, tone = "") {
+    const fraction = Number(total) > 0 ? Number(done) / Number(total) : 0;
+    const width = Math.max(0, Math.min(100, Number.isFinite(fraction) ? fraction * 100 : 0));
+    return `<div class="bar ${tone}" role="progressbar" aria-label="进度" aria-valuenow="${Math.round(width)}" aria-valuemin="0" aria-valuemax="100"><span style="width:${width}%"></span></div>`;
+  }
+
+  function kpi({label, value, unit = "", meta, glyph, tone = "blue", bar = ""}) {
+    return `<article class="card kpi"><div class="kpi-head"><span>${escapeHtml(label)}</span><span class="glyph ${tone}">${icon(glyph)}</span></div>
+      <div class="kpi-value">${escapeHtml(value)}${unit ? `<span class="kpi-unit">${escapeHtml(unit)}</span>` : ""}</div>
+      ${bar}<div class="kpi-meta">${escapeHtml(meta)}</div></article>`;
+  }
+
+  const lastMarkup = new Map();
+  function paint(id, markup) {
+    if (lastMarkup.get(id) === markup) return;
+    $(id).innerHTML = markup;
+    lastMarkup.set(id, markup);
+  }
+
+  function message(id, text = "") {
+    $(id).textContent = text;
+    $(id).hidden = !text;
+  }
+
+  function toast(text, isError = false) {
+    const node = document.createElement("div");
+    node.className = isError ? "toast error" : "toast";
+    node.textContent = text;
+    $("toasts").append(node);
+    setTimeout(() => node.remove(), 4500);
+  }
+
+  async function api(path, method = "GET", body) {
+    const response = await fetch(path, {
+      method, cache: "no-store", signal: AbortSignal.timeout(12000),
+      ...(body === undefined ? {} : {headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)})
+    });
+    if (!response.ok) {
+      const raw = await response.text();
+      let detail;
+      try { detail = JSON.parse(raw).detail; } catch { detail = raw; }
+      if (Array.isArray(detail)) detail = detail.map(item => `${item.loc?.at(-1) || "字段"}：${item.msg || "无效"}`).join("\n");
+      throw new Error(typeof detail === "string" && detail ? detail : `请求失败（HTTP ${response.status}）`);
+    }
+    return response.headers.get("content-type")?.includes("application/json") ? response.json() : response.text();
+  }
+
+  function option(id, rows, placeholder, preferred = "") {
+    const select = $(id);
+    const items = [["", placeholder], ...rows];
+    const key = JSON.stringify(items);
+    if (select.dataset.options === key || document.activeElement === select) return;
+    const previous = select.value;
+    const value = select.dataset.options ? previous : preferred;
+    const hadChoice = select.dataset.options && select.options.length > 1;
+    select.replaceChildren(...items.map(([value, label]) => new Option(label, value)));
+    select.value = items.some(([id]) => id === value) ? value : "";
+    if (!hadChoice && !select.value && preferred && items.some(([id]) => id === preferred)) select.value = preferred;
+    select.dataset.options = key;
+  }
+
+  function syncSelectors() {
+    const endpoints = state.endpoints.map(e => [e.id, `${e.name} · ${e.model_name}`]);
+    const datasets = state.datasets.map(d => [d.name, `${d.name} · ${d.count} 题`]);
+    const jobs = state.jobs.map(j => [j.job_id, `${j.name} · ${j.job_id}`]);
+    const comparisons = state.jobs.map(j => [j.job_id, `${j.name} · ${j.status === "completed" ? pct(j.accuracy) : statuses[j.status]?.[0] || "进行中"}`]);
+    option("jobEndpoint", endpoints, "选择参评端点");
+    option("judgeEp", endpoints, "选择裁判端点");
+    option("jobDataset", datasets, "选择数据集", "math_reasoning_core");
+    syncJobDataset();
+    option("cmpJobA", comparisons, "选择基线任务");
+    option("cmpJobB", comparisons, "选择对照任务");
+    option("reportJobSelect", jobs, "选择评估任务");
+    option("reportA", comparisons, "选择基线任务");
+    option("reportB", comparisons, "选择对照任务");
+    syncReportJudge();
+  }
+
+  function syncJobDataset() {
+    const dataset = state.datasets.find(item => item.name === $("jobDataset").value);
+    const taskType = dataset?.task_type;
+    const prompts = state.prompts.filter(prompt => prompt.task_type === taskType)
+      .map(prompt => [prompt.name, `${prompt.name} · ${prompt.task_type}`]);
+    const preferred = {math: "math_cot_boxed", mcq: "mcq_cot_choice", code: "code_python_clean"}[taskType];
+    option("jobPrompt", prompts, "选择 Prompt 模板", preferred);
+    if (!$("jobPrompt").value && preferred && prompts.some(([name]) => name === preferred)) $("jobPrompt").value = preferred;
+    const sandbox = $("jobSandbox");
+    $("jobSandboxField").hidden = sandbox.disabled = taskType !== "code";
+    sandbox.querySelector('[value="subprocess"]').disabled = dataset?.version === "custom-jsonl";
+    if (sandbox.value === "subprocess" && sandbox.querySelector('[value="subprocess"]').disabled) sandbox.value = "docker";
+  }
+
+  function syncReportJudge() {
+    const matches = matchingJudgeRuns($("reportA").value, $("reportB").value)
+      .map(run => [run.judge_id, `${run.judge_model} · ${run.judge_id}`]);
+    option("reportJudge", matches, "不附带裁判");
+  }
+
+  function matchingJudgeRuns(a, b) {
+    return state.judgeRuns.filter(run => run.job_a_id === a && run.job_b_id === b);
+  }
+
+  function renderInfra() {
+    const {gateway, scheduler} = state.infra || {};
+    const gwLive = !state.infraFailed && gateway?.online;
+    const scLive = !state.infraFailed && scheduler?.online;
+    const label = online => state.infraFailed ? "探测失败" : !state.infra ? "探测中" : online ? "在线" : "离线";
+    const dot = online => `<span class="dot ${online ? "on" : state.infra || state.infraFailed ? "off" : ""}"></span>`;
+    paint("gatewayPill", `${dot(gwLive)}<strong>Go 网关 8083</strong><span>${label(gwLive)}</span>
+      <span class="pill-count" title="complete / stream_incomplete">${gwLive ? `complete ${num(gateway.outcomes?.complete ?? 0)} · 断流 ${num(gateway.outcomes?.stream_incomplete ?? 0)}` : ""}</span>`);
+    paint("schedulerPill", `${dot(scLive)}<strong>Go GPU 调度器 8090</strong><span>${label(scLive)}</span>
+      <span class="pill-count">${scLive ? `${num(Array.isArray(scheduler.gpus) ? scheduler.gpus.length : null)} 张卡` : ""}</span>`);
+  }
+
+  function renderDashboard() {
+    if (state.view !== "dashboard") return;
+    const jobs = state.jobs;
+    const measured = jobs.filter(hasMetrics);
+    const accuracies = measured.map(j => metric(j.accuracy)).filter(n => n !== null);
+    const speeds = measured.map(j => metric(j.avg_tps)).filter(n => n > 0);
+    const liveGateway = state.infra?.gateway?.online && !state.infraFailed;
+    const kpis = [
+      {label: "已入库实验数", value: num(state.loaded.has("jobs") ? jobs.length : null), unit: "项", meta: `其中 ${num(jobs.filter(j => j.status === "completed").length)} 项已完成`, glyph: "jobs"},
+      {label: "最高规则通过率", value: pct(accuracies.length ? Math.max(...accuracies) : null), meta: "按各任务规则评分", glyph: "target", tone: "green"},
+      {label: "最高输出速度", value: num(speeds.length ? Math.max(...speeds) : null, 1), unit: "tok/s", meta: "各任务平均输出速度的最大值", glyph: "bolt", tone: "violet"},
+      {label: "累计拦截 SSE 断流", value: num(liveGateway ? state.infra.gateway.outcomes?.stream_incomplete ?? 0 : null), unit: "次", meta: "当前 Go 网关进程计数", glyph: "wave", tone: "amber"}
+    ];
+    paint("dashboardKpis", kpis.map(kpi).join(""));
+    $("dashboardEmpty").hidden = measured.length > 0;
+    $("dashboardCharts").hidden = measured.length === 0;
+    if (!measured.length) {
+      const isLoaded = state.loaded.has("jobs");
+      $("dashboardEmptyTitle").textContent = !isLoaded ? "等待评估数据" : jobs.length ? "等待首批样本完成" : "还没有评估实验";
+      $("dashboardEmptyText").textContent = jobs.length ? "任务有通过率与输出速度后，将在这里生成对照图。" : "选择一个模型端点和数据集，建立首轮对照基线。";
+      return;
+    }
+    if (state.drawnRevision !== state.dashboardRevision) {
+      renderCharts(measured);
+      state.drawnRevision = state.dashboardRevision;
+    }
+  }
+
+  function jobElapsed(job) {
+    const running = job.status === "running";
+    const end = running ? Date.now() / 1000 : job.finished_at;
+    if (!job.started_at || !end || end <= job.started_at) return "耗时 —";
+    const seconds = Math.round(end - job.started_at);
+    const minutes = Math.floor(seconds / 60);
+    const duration = minutes ? `${minutes}分${seconds % 60}秒` : `${seconds}秒`;
+    return `${running || job.status === "paused" ? "已用" : "总耗时"} ${duration}`;
+  }
+
+  function renderJobs() {
+    const query = $("jobSearch").value.trim().toLowerCase();
+    const status = $("jobStatus").value;
+    const rows = state.jobs.filter(job => (!status || job.status === status) &&
+      [job.name, job.job_id, job.model_name, job.hardware_tag, job.dataset_name]
+        .some(value => String(value ?? "").toLowerCase().includes(query)));
+    $("jobCount").textContent = state.loaded.has("jobs") ? `${num(rows.length)} / ${num(state.jobs.length)} 项任务` : "";
+    $("jobTableWrap").hidden = rows.length === 0;
+    paint("jobsEmpty", rows.length ? "" : empty(
+      state.jobs.length ? "没有匹配任务" : state.loaded.has("jobs") ? "评估队列为空" : "等待任务数据",
+      state.jobs.length ? "调整搜索或状态筛选。" : "发起评估任务后，这里会显示处理进度。", "jobs"
+    ));
+    paint("jobsTable", rows.map(job => {
+      const canPause = job.status === "running" || job.status === "pending";
+      const canDelete = ["paused", "failed", "completed"].includes(job.status);
+      const retry = job.status !== "running" && (
+        job.status === "failed" || job.status === "paused" || Number(job.completed_samples) < Number(job.total_samples)
+      );
+      return `<tr>
+        <td class="table-name wrap"><strong>${escapeHtml(job.name)}</strong><span class="secondary-line mono">${escapeHtml(job.job_id)}</span></td>
+        <td class="wrap"><strong>${escapeHtml(job.model_name)}</strong><span class="secondary-line">${escapeHtml(job.hardware_tag)}</span>
+          <div class="chips" style="margin-top:5px">${badge(job.precision || "—")}${badge(job.thinking_mode || "default", job.thinking_mode === "think" ? "violet" : "gray")}</div></td>
+        <td class="wrap"><strong>${escapeHtml(job.dataset_name)}</strong><span class="secondary-line">${num(job.total_samples)} 题</span></td>
+        <td class="progress-cell">${statusBadge(job.status)}${progress(job.completed_samples, job.total_samples, job.failed_samples ? "amber" : "")}
+          <span class="small nowrap">${num(job.completed_samples)}/${num(job.total_samples)}${job.failed_samples ? ` · ${num(job.failed_samples)} 失败` : ""}</span>
+          <span class="secondary-line" title="从首次启动算起，续跑任务包含中途暂停时间"${job.status === "running" ? ` data-running-elapsed="${escapeHtml(job.job_id)}"` : ""}>${jobElapsed(job)}</span>
+          ${job.energy_state ? `<span class="secondary-line">GPU 能耗 · ${energyUI.status(job.energy_state)}</span>` : ""}
+          ${job.resource_state ? `<span class="secondary-line">${escapeHtml(job.resource_nodes.join(" / "))} · ${gpuReport.status(job.resource_state)}</span>` : ""}
+          ${job.error_message ? `<span class="secondary-line wrap">${escapeHtml(job.error_message)}</span>` : ""}</td>
+        <td><strong>${hasMetrics(job) ? pct(job.accuracy) : "—"}</strong></td>
+        <td class="nowrap">${hasMetrics(job) ? `${num(job.avg_ttft_ms)} / ${num(job.p95_ttft_ms)}<span class="secondary-line">ms</span>` : "—"}</td>
+        <td class="nowrap" title="${job.median_tpot_ms == null ? '暂无可靠的逐题 TPOT' : `有效样本 ${num(job.tpot_samples)} / ${num(job.completed_samples)}`}">${job.median_tpot_ms == null ? "—" : num(job.median_tpot_ms, 1)}</td>
+        <td>${hasMetrics(job) ? `${num(job.avg_tps, 1)}<span class="secondary-line nowrap">usage ${pct(job.usage_coverage ?? 0, 0)}</span>` : "—"}</td>
+        <td>${hasMetrics(job) ? num(job.avg_think_tokens, 1) : "—"}</td>
+        <td>${job.stream_incomplete_count ? badge(num(job.stream_incomplete_count), "red") : num(job.stream_incomplete_count ?? 0)}</td>
+        <td><div class="table-actions">
+          <button type="button" class="btn btn-sm" ${actionAttr("details", job.job_id)}>明细</button>
+          <button type="button" class="btn btn-sm" ${actionAttr("job-report", job.job_id)}>报告</button>
+          ${canPause ? `<button type="button" class="btn btn-sm btn-warn" ${actionAttr("pause", job.job_id)}>暂停</button>` : ""}
+          ${retry ? `<button type="button" class="btn btn-sm btn-warn" ${actionAttr("resume", job.job_id)}>断点续跑</button>` : ""}
+          ${canDelete ? `<button type="button" class="btn btn-sm btn-danger" ${actionAttr("delete-job", job.job_id)}>删除</button>` : ""}
+        </div></td></tr>`;
+    }).join(""));
+  }
+
+  function renderEndpoints() {
+    const list = state.endpoints;
+    paint("endpointsEmpty", list.length ? "" : `<div class="card">${empty(
+      state.loaded.has("endpoints") ? "还没有模型端点" : "等待端点数据",
+      "配置 OpenAI 兼容的模型地址后即可创建评估任务。", "chip"
+    )}</div>`);
+    paint("endpointCards", list.map(e => `<article class="card endpoint">
+      <div class="endpoint-title"><span class="glyph blue">${icon("chip")}</span><div class="wrap"><h2>${escapeHtml(e.name)}</h2><p class="secondary-line mono">${escapeHtml(e.id)}</p></div></div>
+      <div class="chips">${badge(e.hardware_tag || "未标注硬件", "blue")}${badge(e.precision || "—")}${e.via_gateway ? badge("经 Go 网关", "gray") : badge("直连", "gray")}</div>
+      <dl><div><dt>模型名</dt><dd class="mono">${escapeHtml(e.model_name)}</dd></div>
+        <div><dt>Base URL</dt><dd class="mono">${escapeHtml(e.base_url)}</dd></div>
+        <div><dt>单位成本 / 百万输出 Token</dt><dd class="mono">${e.cost_per_1m_tokens > 0 ? `${num(e.cost_per_1m_tokens, 4)} ${escapeHtml(e.cost_currency)}` : "未配置"}</dd></div></dl>
+      <p class="key-state"><span class="dot ${e.has_key ? "on" : ""}"></span>${e.key_error ? escapeHtml(e.key_error) : e.has_temporary_key ? "Key 已临时配置" : e.has_saved_key ? "Key 已加密保存" : e.has_key ? "Key 已配置（环境变量）" : "Key 未配置"}</p>
+      ${e.notes ? `<p class="muted small wrap">${escapeHtml(e.notes)}</p>` : ""}
+      <div class="actions"><button type="button" class="btn btn-sm" ${actionAttr("edit-endpoint", e.id)}>编辑配置</button>
+      <button type="button" class="btn btn-sm" ${actionAttr("inject-key", e.id)}>${icon("key")}配置 Key</button>
+      ${e.resources_enabled ? `<button type="button" class="btn btn-sm" ${actionAttr("gpu-bind", e.id)}>硬件绑定</button>` : ""}
+      <button type="button" class="btn btn-sm btn-danger" ${actionAttr("delete-endpoint", e.id)}>删除端点</button></div></article>`).join(""));
+  }
+
+  function openJobForm() {
+    const form = $("jobForm");
+    const previousDataset = $("jobDataset").value;
+    form.reset();
+    syncSelectors();
+    if (state.datasets.some(d => d.name === previousDataset)) $("jobDataset").value = previousDataset;
+    else if (state.datasets.some(d => d.name === "math_reasoning_core")) $("jobDataset").value = "math_reasoning_core";
+    syncJobDataset();
+    message("jobMessage", state.loaded.has("endpoints") && !state.endpoints.length ? "请先在「异构算力端点」中添加一个参评端点。" : "");
+    $("jobDialog").showModal();
+  }
+
+  function openEndpointForm(id) {
+    const ep = id ? endpointById(id) : null;
+    if (id && !ep) return;
+    const form = $("endpointForm");
+    form.reset();
+    for (const key of ["id", "name", "base_url", "model_name", "hardware_tag", "precision", "api_key_env", "notes", "cost_per_1m_tokens", "cost_currency"]) {
+      if (ep && ep[key] != null) formVal(form, key).value = ep[key];
+    }
+    formVal(form, "id").readOnly = Boolean(ep);
+    formVal(form, "via_gateway").checked = ep ? Boolean(ep.via_gateway) : true;
+    $("endpointDialogTitle").textContent = ep ? "编辑端点配置" : "新增/更新端点";
+    message("endpointMessage");
+    $("endpointDialog").showModal();
+    if (ep) formVal(form, "name").focus();
+  }
+
+  function openKeyForm(id) {
+    const ep = endpointById(id);
+    if (!ep) return;
+    state.keyEndpoint = id;
+    $("keyForm").reset();
+    $("keyEndpoint").textContent = `${ep.name} · ${ep.id}`;
+    message("keyMessage");
+    $("keyDialog").showModal();
+  }
+
+  async function submitJob(data) {
+    const body = {
+      name: String(data.name).trim(), endpoint_id: data.endpoint_id,
+      dataset_name: data.dataset_name, prompt_template: data.prompt_template, thinking_mode: data.thinking_mode,
+      concurrency: Number(data.concurrency), sample_limit: data.sample_limit ? Number(data.sample_limit) : null,
+      temperature: Number(data.temperature), max_tokens: Number(data.max_tokens),
+      runtime_api_key: data.runtime_api_key.trim() || null,
+      energy_policy: energyUI.policy(data),
+      sandbox_mode: data.sandbox_mode || null
+    };
+    const {job} = await api("/api/eval/jobs", "POST", body);
+    $("jobDialog").close();
+    changeView("jobs");
+    $("jobSearch").value = "";
+    $("jobStatus").value = "";
+    toast(`已创建评估任务 ${job.name}`);
+    await reloadData();
+  }
+
+  function endpointPayload(record, key, viaGateway, persistKey = false) {
+    return {
+      id: record.id.trim(), name: record.name.trim(), base_url: record.base_url.trim(), model_name: record.model_name.trim(),
+      hardware_tag: record.hardware_tag ?? "", precision: record.precision ?? "", api_key_env: record.api_key_env ?? "",
+      notes: record.notes ?? "", via_gateway: viaGateway, runtime_api_key: key?.trim() || null,
+      persist_api_key: persistKey,
+      cost_per_1m_tokens: record.cost_per_1m_tokens == null ? null : Number(record.cost_per_1m_tokens),
+      cost_currency: record.cost_currency || null
+    };
+  }
+
+  async function saveEndpoint(data) {
+    let url;
+    try { url = new URL(data.base_url); } catch { throw new Error("请输入有效的 HTTP(S) Base URL。"); }
+    if (!["http:", "https:"].includes(url.protocol)) throw new Error("请输入有效的 HTTP(S) Base URL。");
+    const {endpoint} = await api("/api/endpoints", "POST", endpointPayload(data, data.runtime_api_key, data.via_gateway === "on", data.persist_api_key === "on"));
+    $("endpointDialog").close();
+    toast(`已保存端点 ${endpoint.name}`);
+    await reloadData();
+  }
+
+  async function deleteEndpoint(id) {
+    const ep = endpointById(id);
+    if (!ep) return;
+    if (!window.confirm(`确认删除端点「${ep.name}」？\nID：${id}\n\n将清除该端点在本平台的配置、Key 和硬件绑定。历史任务和报告保留，远端模型继续运行。暂停的任务需恢复原端点后才能续跑。`)) return;
+    await api(`/api/endpoints/${encodeURIComponent(id)}?updated_at=${ep.updated_at}`, "DELETE");
+    toast(`已删除端点 ${ep.name}`);
+    await reloadData();
+  }
+
+  async function saveKey(data) {
+    const ep = endpointById(state.keyEndpoint);
+    if (!ep) throw new Error("端点已不可用，请重新选择。");
+    const key = data.runtime_api_key.trim();
+    if (!key) throw new Error("请输入 API Key。");
+    await api("/api/endpoints", "POST", endpointPayload(ep, key, Boolean(ep.via_gateway), data.persist_api_key === "on"));
+    $("keyDialog").close();
+    toast(data.persist_api_key === "on" ? "Key 已加密保存，平台重启后自动使用。" : "Key 已临时配置。");
+    await reloadData();
+  }
+
+  async function resumeJob(id) {
+    const result = await api(`/api/eval/jobs/${encodeURIComponent(id)}/resume`, "POST");
+    toast(result.resumed_samples ? `已重新调度 ${num(result.resumed_samples)} 个样本。` : "没有需要续跑的样本。");
+    await reloadData();
+  }
+
+  async function pauseJob(id) {
+    await api(`/api/eval/jobs/${encodeURIComponent(id)}/pause`, "POST");
+    toast("任务已暂停，已完成的样本结果已保留。");
+    await reloadData();
+  }
+
+  async function deleteJob(id) {
+    const label = jobById(id)?.name || id;
+    if (!window.confirm(`删除任务「${label}」及其逐题结果？此操作无法撤销。`)) return;
+    await api(`/api/eval/jobs/${encodeURIComponent(id)}`, "DELETE");
+    toast("任务及逐题结果已删除。");
+    await reloadData();
+  }
+
+  function resultPass(passed) {
+    return passed ? badge("PASS", "green") : badge("FAIL", "red");
+  }
+
+  async function uploadDataset(data) {
+    if (!data.file?.size || data.file.size > 4_000_000) throw new Error("请选择不超过 4 MB 的 JSONL 文件。");
+    const {dataset} = await api("/api/datasets/upload", "POST", {filename: data.file.name, content: await data.file.text()});
+    $("uploadDialog").close();
+    await reloadData();
+    $("jobDataset").value = dataset.name;
+    syncJobDataset();
+    toast(`已上传 ${dataset.name} · ${dataset.count} 题。`);
+  }
+
+  const humanLabels = {pass: "人工判对", fail: "人工判错", uncertain: "人工不确定"};
+
+  function openReview(id) {
+    const row = state.detail?.results.find(sample => sample.sample_id === id);
+    if (!row) return;
+    state.reviewTarget = {jobId: state.detail.job.job_id, sampleId: id};
+    const form = $("reviewForm");
+    formVal(form, "human_label").value = row.human_label || "";
+    formVal(form, "human_note").value = row.human_note || "";
+    $("reviewSample").textContent = id;
+    message("reviewMessage");
+    $("reviewDialog").showModal();
+  }
+
+  async function saveReview(target, label, note) {
+    const {jobId, sampleId} = target;
+    const key = JSON.stringify([jobId, sampleId]);
+    if (state.reviewsInFlight.has(key)) throw new Error("这题的评审正在保存。");
+    state.reviewsInFlight.add(key);
+    try {
+      const path = `/api/eval/jobs/${encodeURIComponent(jobId)}/samples/${encodeURIComponent(sampleId)}/human-review`;
+      const result = await api(path, "POST", {human_label: label, human_note: note});
+      if (state.detail?.job.job_id === jobId) {
+        const row = state.detail.results.find(sample => sample.sample_id === sampleId);
+        if (row) Object.assign(row, {human_label: result.human_label, human_note: result.human_note});
+        state.detail.breakdown = result;
+        renderJobDetails();
+      }
+    } finally {
+      state.reviewsInFlight.delete(key);
+    }
+  }
+
+  async function submitReview(data) {
+    await saveReview(state.reviewTarget, data.human_label, data.human_note);
+    $("reviewDialog").close();
+  }
+
+  function renderJobDetails() {
+    const detail = state.detail;
+    if (!detail) return;
+    const {job, results} = detail;
+    const human = detail.breakdown?.human_rule_agreement;
+    const threeWay = detail.breakdown?.three_way_agreement?.[0];
+    $("reviewSummary").textContent = human
+      ? `人工抽检 ${human.reviewed} 题 · 人工–规则一致率 ${pct(human.agreement_rate)}（${human.agreed}/${human.comparable}）${threeWay ? ` · 三方一致 ${threeWay.agreed}/${threeWay.comparable}（${threeWay.judge_id}）` : ""}`
+      : "暂无人工一致率数据";
+    const rows = state.detailFilter === "wrong" ? results.filter(row => row.status !== "pending" && !row.rule_passed) : results;
+    $("detailCount").textContent = `${num(rows.length)} / ${num(results.length)} 题`;
+    $("jobDrawerTitle").textContent = job.name;
+    $("jobDrawerSub").textContent = `${job.job_id} · ${job.model_name} · ${job.hardware_tag}`;
+    const openOutput = new Set(Array.from($("jobDetails").querySelectorAll("details[open]"), node =>
+      JSON.stringify([node.closest("[data-sample]").dataset.sample, node.className])));
+    paint("jobDetails", rows.length ? `<div class="detail-list">${rows.map(row => `<article class="result" data-sample="${escapeHtml(row.sample_id)}">
+      <div class="result-head"><span class="mono">${escapeHtml(row.sample_id)} ${row.category ? badge(row.category) : ""}</span>
+        <span class="chips">${row.status === "pending" ? statusBadge(row.status) : resultPass(row.rule_passed)}${row.error_type ? badge(row.error_type, "red") : ""}</span></div>
+      <p class="result-question">${escapeHtml(row.question)}</p>
+      <div class="grid-2"><div class="result-side"><div class="small muted">标准答案</div><div class="mono">${escapeHtml(row.reference_answer || "—")}</div></div>
+        <div class="result-side"><div class="small muted">抽取答案</div><div class="mono">${escapeHtml(row.extracted_answer || "—")}</div></div></div>
+      <p class="secondary-line wrap">TTFT ${num(row.ttft_ms, 1)} ms · TPOT ${row.tpot_ms == null ? "—" : `${num(row.tpot_ms, 1)} ms/token`} · ${num(row.tps, 1)} tok/s · ${num(row.think_tokens)} Think Tokens
+        · X-Request-ID <code class="mono">${escapeHtml(row.request_id || "—")}</code></p>
+      <div class="actions" style="margin-top:8px">
+        ${row.status === "pending" ? "" : badge(row.token_source === "usage" ? "真实 usage" : "估算", row.token_source === "usage" ? "green" : "gray")}
+        ${Object.hasOwn(humanLabels, row.human_label) ? badge(humanLabels[row.human_label], "violet") : ""}
+        <button type="button" class="btn btn-sm" ${actionAttr("human-pass", row.sample_id)}>人工判对</button>
+        <button type="button" class="btn btn-sm" ${actionAttr("human-fail", row.sample_id)}>人工判错</button>
+        <button type="button" class="btn btn-sm" ${actionAttr("human-note", row.sample_id)}>批注</button>
+      </div>
+      ${row.human_note ? `<p class="result-question secondary-line">人工批注 · ${escapeHtml(row.human_note)}</p>` : ""}
+      ${row.think_content ? `<details class="result-details thinking"><summary>&lt;think&gt; 思考链</summary><pre class="output">${escapeHtml(row.think_content)}</pre></details>` : ""}
+      ${row.final_answer || row.raw_output ? `<details class="result-details"><summary>模型输出</summary><pre class="output">${escapeHtml(row.final_answer || row.raw_output)}</pre></details>` : ""}
+    </article>`).join("")}</div>` : empty(state.detailFilter === "wrong" ? "没有已处理的错题" : "暂无逐题结果", "", "jobs"));
+    for (const node of $("jobDetails").querySelectorAll("details")) {
+      if (openOutput.has(JSON.stringify([node.closest("[data-sample]").dataset.sample, node.className]))) node.open = true;
+    }
+  }
+
+  async function loadDetails(id, opening = false) {
+    const sequence = ++state.detailSequence;
+    const drawer = $("jobDrawer");
+    if (opening) {
+      state.detail = null;
+      state.detailFilter = "all";
+      setPressed("data-detail", "all");
+      $("detailCount").textContent = "";
+      $("reviewSummary").textContent = "";
+      $("jobDrawerTitle").textContent = jobById(id)?.name || "逐题明细";
+      $("jobDrawerSub").textContent = id;
+      paint("jobDetails", empty("正在读取逐题结果", "", "jobs"));
+      if (!drawer.open) drawer.showModal();
+      drawer.scrollTop = 0;
+    }
+    try {
+      const path = `/api/eval/jobs/${encodeURIComponent(id)}`;
+      const [detail, breakdown] = await Promise.all([api(path), api(path + "/breakdown").catch(() => null)]);
+      if (sequence !== state.detailSequence || !drawer.open) return;
+      state.detail = {...detail, breakdown};
+      renderJobDetails();
+    } catch (error) {
+      if (sequence !== state.detailSequence || !drawer.open) return;
+      if (opening) paint("jobDetails", empty("读取逐题结果失败", error.message, "jobs"));
+      else throw error;
+    }
+  }
+
+  function renderJudge() {
+    const runs = state.judgeRuns;
+    const latest = runs[0];
+    const hasSwap = latest?.swap_check && Number(latest.completed_pairs) > 0;
+    const hasAgreement = Number(latest?.rule_agreement_pairs) > 0;
+    const judgeCards = [
+      {label: "最新进度", value: latest ? `${num(latest.completed_pairs)} / ${num(latest.total_pairs)}` : "—", unit: latest ? "对" : "", meta: latest ? (statuses[latest.status]?.[0] ?? latest.status) : "暂无裁判记录",
+        glyph: "jobs", bar: latest ? progress(latest.completed_pairs, latest.total_pairs) : ""},
+      {label: "胜负分布", value: latest ? `${num(latest.a_wins)} / ${num(latest.b_wins)} / ${num(latest.ties)}` : "—", meta: "A 胜 / B 胜 / 平局", glyph: "compare", tone: "amber"},
+      {label: "位置一致率", value: hasSwap ? pct(latest.position_consistency) : "—", meta: latest && !latest.swap_check ? "未开启 Position-Swap" : "Position Self-Consistency",
+        glyph: "target", tone: "violet", bar: progress(hasSwap ? latest.position_consistency : 0, 1, "violet")},
+      {label: "裁判-规则吻合率", value: hasAgreement ? pct(latest.rule_agreement_rate) : "—",
+        meta: hasAgreement ? `${num(latest.rule_agreement_matched)} / ${num(latest.rule_agreement_pairs)} 对吻合` : "Judge-Rule Agreement",
+        glyph: "target", tone: "green", bar: progress(hasAgreement ? latest.rule_agreement_rate : 0, 1, "green")}
+    ];
+    paint("judgeKpis", judgeCards.map(kpi).join(""));
+    $("judgeTableWrap").hidden = runs.length === 0;
+    paint("judgeEmpty", runs.length ? "" : empty("暂无裁判记录", "选择两个有相同样本的任务和一个裁判端点。", "compare"));
+    paint("judgeRunsTable", runs.map(run => `<tr>
+      <td class="wrap"><strong>${escapeHtml(run.judge_model)}</strong><span class="secondary-line mono">${escapeHtml(run.judge_id)}</span></td>
+      <td class="wrap"><strong>A · ${escapeHtml(jobById(run.job_a_id)?.name || run.job_a_id)}</strong><span class="secondary-line">B · ${escapeHtml(jobById(run.job_b_id)?.name || run.job_b_id)}</span></td>
+      <td class="progress-cell">${statusBadge(run.status)}${progress(run.completed_pairs, run.total_pairs)}<span class="small">${num(run.completed_pairs)}/${num(run.total_pairs)}</span></td>
+      <td class="nowrap">${num(run.a_wins)} / ${num(run.b_wins)} / ${num(run.ties)}</td>
+      <td class="nowrap">${run.swap_check ? (Number(run.completed_pairs) > 0 ? pct(run.position_consistency) : "—") : "未启用"}</td>
+      <td class="nowrap">${Number(run.rule_agreement_pairs) > 0 ? pct(run.rule_agreement_rate) : "—"}</td>
+      <td><div class="table-actions"><button type="button" class="btn btn-sm" ${actionAttr("judge-details", run.judge_id)}>裁判理由</button>
+      ${(jobById(run.job_a_id) && jobById(run.job_b_id)) ? `<button type="button" class="btn btn-sm" ${actionAttr("judge-report", run.judge_id)}>含裁判报告</button>` : ""}</div></td>
+      </tr>`).join(""));
+  }
+
+  async function openJudgeDetails(id) {
+    const sequence = ++state.judgeSequence;
+    const dialog = $("judgeDialog");
+    $("judgeDialogSub").textContent = id;
+    paint("judgeDetails", empty("正在读取裁判结果", "", "compare"));
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+    try {
+      const {judge_run: run, pairs} = await api(`/api/judge/runs/${encodeURIComponent(id)}`);
+      if (sequence !== state.judgeSequence || !dialog.open) return;
+      $("judgeDialogSub").textContent = `${id} · ${run.judge_model} · ${num(run.completed_pairs)}/${num(run.total_pairs)} 对`;
+      paint("judgeDetails", pairs.length ? `<div class="detail-list">${pairs.map(pair => `<article class="result">
+        <div class="result-head"><span class="mono">${escapeHtml(pair.sample_id)}</span><div class="chips">
+          ${badge(pair.final_winner ? `结论 ${pair.final_winner}` : "暂无结论", "blue")}
+          ${run.swap_check && pair.reverse_winner ? badge(pair.consistent ? "位置一致" : "位置不一致", pair.consistent ? "green" : "amber") : ""}
+          ${pair.rule_agreed == null ? "" : badge(pair.rule_agreed ? "与规则吻合" : "与规则分歧", pair.rule_agreed ? "green" : "amber")}
+        </div></div>
+        <div class="grid-2"><div class="result-side"><strong>原顺序 · ${escapeHtml(pair.forward_winner || "—")}</strong><pre class="output">${escapeHtml(pair.forward_reason || "暂无理由")}</pre></div>
+        ${run.swap_check ? `<div class="result-side"><strong>位置交换（换回 A/B） · ${escapeHtml(pair.reverse_winner || "—")}</strong><pre class="output">${escapeHtml(pair.reverse_reason || "暂无理由")}</pre></div>` : ""}</div>
+        ${pair.rule_diff ? `<p class="secondary-line wrap">规则 Diff · ${escapeHtml(pair.rule_diff)}</p>` : ""}
+      </article>`).join("")}</div>` : empty("暂无逐题裁判结果", run.error_message || "任务处理后可刷新查看。", "compare"));
+    } catch (error) {
+      if (sequence === state.judgeSequence && dialog.open) paint("judgeDetails", empty("读取裁判记录失败", error.message, "compare"));
+    }
+  }
+
+  function comparisonIds() {
+    const a = $("cmpJobA").value;
+    const b = $("cmpJobB").value;
+    if (!a || !b) throw new Error("请选择基线任务 A 和对照任务 B。");
+    return {a, b};
+  }
+
+  function comparisonQuery(a, b, judgeId) {
+    const query = new URLSearchParams({job_a: a, job_b: b});
+    if (judgeId) query.set("judge_id", judgeId);
+    return query.toString();
+  }
+
+  function resetDiff() {
+    state.compareSequence++;
+    state.comparison = null;
+    message("compareMessage");
+    renderDiff();
+  }
+
+  async function loadDiff() {
+    const {a, b} = comparisonIds();
+    const sequence = ++state.compareSequence;
+    const comparison = await api(`/api/eval/compare?${comparisonQuery(a, b)}`);
+    // The compare response lacks per-sample status. For unfinished tasks read it from the job API
+    // so a pending sample cannot be mistaken for a regression.
+    const incompleteJobs = [comparison.job_a, comparison.job_b].filter(job => job.status !== "completed");
+    const detailByJob = new Map(await Promise.all(incompleteJobs.map(async job => {
+      const detail = await api(`/api/eval/jobs/${encodeURIComponent(job.job_id)}`);
+      return [job.job_id, new Map(detail.results.map(row => [row.sample_id, row.status]))];
+    })));
+    if (sequence !== state.compareSequence) return;
+    state.comparison = {
+      ...comparison,
+      pendingA: detailByJob.get(a),
+      pendingB: detailByJob.get(b)
+    };
+    renderDiff();
+  }
+
+  function renderDiff() {
+    const cmp = state.comparison;
+    if (!cmp) {
+      $("diffCount").textContent = "选择两项任务加载逐题对照。";
+      paint("diffResults", empty("尚未加载对照", "加载后可查看 B 提升、退化及两组原始结果。", "compare"));
+      return;
+    }
+    const pendingA = id => cmp.pendingA?.get(id) === "pending";
+    const pendingB = id => cmp.pendingB?.get(id) === "pending";
+    const filter = state.diffFilter;
+    const diffs = cmp.diffs.filter(row => {
+      if (filter === "all") return true;
+      if (pendingA(row.sample_id) || pendingB(row.sample_id)) return false;
+      return filter === "changed" ? row.a_passed !== row.b_passed : row.diff_status === filter;
+    });
+    $("diffCount").textContent = `${cmp.job_a.name} ↔ ${cmp.job_b.name} · ${num(diffs.length)} / ${num(cmp.diffs.length)} 题`;
+    if (!diffs.length) {
+      paint("diffResults", empty(cmp.diffs.length ? "该筛选下没有结果" : "没有共同样本",
+        cmp.diffs.length ? "" : "选择同一数据集的两项任务以对照相同题号。", "compare"));
+      return;
+    }
+    const side = (title, pending, passed, answer, ttft, tps, output) => `<div class="result-side">
+      <div class="result-head"><span>${title}</span>${pending ? badge("待评估") : resultPass(passed)}</div>
+      <div class="small muted">抽取答案</div><p class="mono">${escapeHtml(answer || "—")}</p>
+      <p class="secondary-line">TTFT ${pending ? "—" : num(ttft, 1)} ms · ${pending ? "—" : num(tps, 1)} tok/s</p>
+      <pre class="output">${escapeHtml(output || "暂无输出")}</pre></div>`;
+    paint("diffResults", `<div class="diff-list">${diffs.map(row => `<article class="result">
+      <div class="result-head"><span class="mono">${escapeHtml(row.sample_id)} ${row.category ? badge(row.category) : ""}</span>
+        ${pendingA(row.sample_id) || pendingB(row.sample_id) ? badge("待评估") : badge(...(Object.hasOwn(diffStatuses, row.diff_status) ? diffStatuses[row.diff_status] : ["未知", "gray"]))}</div>
+      <p class="result-question">${escapeHtml(row.question)}</p>
+      <p class="secondary-line wrap">标准答案 <code class="mono">${escapeHtml(row.reference_answer || "—")}</code></p>
+      <div class="grid-2">${side("基线 A", pendingA(row.sample_id), row.a_passed, row.a_extracted, row.a_ttft_ms, row.a_tps, row.a_output)}
+        ${side("对照 B", pendingB(row.sample_id), row.b_passed, row.b_extracted, row.b_ttft_ms, row.b_tps, row.b_output)}</div></article>`).join("")}</div>`);
+  }
+
+  async function startJudge() {
+    const {a, b} = comparisonIds();
+    const endpoint = $("judgeEp").value;
+    if (!endpoint) throw new Error("请选择裁判端点。");
+    const key = $("judgeKey");
+    const enteredKey = key.value;
+    const {judge_run: run} = await api("/api/judge/runs", "POST", {
+      job_a_id: a, job_b_id: b, judge_endpoint_id: endpoint, swap_check: $("judgeSwap").checked,
+      runtime_api_key: enteredKey.trim() || null
+    });
+    if (key.value === enteredKey) key.value = "";
+    toast(`已发起裁判任务 ${run.judge_id}`);
+    await reloadData();
+  }
+
+  function reportRequest(a, b, judgeId) {
+    if (!a || !b) throw new Error("请选择基线任务 A 和对照任务 B。");
+    return {
+      path: `/api/eval/compare/report?${comparisonQuery(a, b, judgeId)}`,
+      filename: `heteroeval-compare-${a}-vs-${b}${judgeId ? "-" + judgeId : ""}.md`
+    };
+  }
+
+  function downloadMarkdown(md, filename) {
+    const url = URL.createObjectURL(new Blob([md], {type: "text/markdown;charset=utf-8"}));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename.replace(/[<>:"/\\|?*\u0000-\u001F]/g, "_");
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function downloadComparison(judgeId) {
+    const {a, b} = judgeId ? (() => {
+      const run = state.judgeRuns.find(item => item.judge_id === judgeId);
+      if (!run) throw new Error("找不到这条裁判记录。");
+      return {a: run.job_a_id, b: run.job_b_id};
+    })() : comparisonIds();
+    const match = matchingJudgeRuns(a, b).find(run => run.status === "completed");
+    const report = reportRequest(a, b, judgeId || match?.judge_id);
+    downloadMarkdown(await api(report.path), report.filename);
+  }
+
+  function syncReportType() {
+    const comparison = $("reportType").value === "compare";
+    $("reportJobField").hidden = comparison;
+    for (const id of ["reportAField", "reportBField", "reportJudgeField"]) $(id).hidden = !comparison;
+    syncReportJudge();
+  }
+
+  function clearReport() {
+    gpuReport.reset();
+    window.energyUI?.clear($("energyReport"));
+    state.report = null;
+    state.reportSequence++;
+    message("reportMessage");
+    renderReport();
+  }
+
+  function jobReportRequest(id) {
+    if (!id) throw new Error("请选择一个评估任务。");
+    return {path: `/api/eval/jobs/${encodeURIComponent(id)}/report`, filename: `heteroeval-report-${id}.md`};
+  }
+
+  async function loadReport(jobId) {
+    if (jobId) {
+      $("reportType").value = "job";
+      syncReportType();
+      $("reportJobSelect").value = jobId;
+      clearReport();
+      changeView("reports");
+    }
+    const sequence = ++state.reportSequence;
+    const request = $("reportType").value === "job" ? jobReportRequest(jobId || $("reportJobSelect").value)
+      : reportRequest($("reportA").value, $("reportB").value, $("reportJudge").value);
+    const id = $("reportType").value === "job" ? jobId || $("reportJobSelect").value : null;
+    const {md, data, energy} = await gpuReport.load(id,request.path);
+    if (sequence !== state.reportSequence) return;
+    state.report = {md, filename: request.filename};
+    energyUI.render($("energyReport"),"eval",id,energy);
+    gpuReport.show(data, state.jobs, () => loadReport(), () => state.view === "reports" && sequence === state.reportSequence);
+    renderReport();
+  }
+
+  const reportTags = new Set([
+    "A", "BLOCKQUOTE", "BR", "CODE", "DEL", "EM", "H1", "H2", "H3", "H4", "H5", "H6", "HR",
+    "LI", "OL", "P", "PRE", "S", "STRONG", "TABLE", "TBODY", "TD", "TH", "THEAD", "TR", "UL"
+  ]);
+
+  function renderMarkdown(md) {
+    const renderer = new window.marked.Renderer();
+    renderer.html = token => escapeHtml(token.text);
+    renderer.image = token => escapeHtml(token.text);
+    const template = document.createElement("template");
+    template.innerHTML = window.marked.parse(md, {renderer, gfm: true});
+    const clean = document.createElement("div");
+    clean.className = "markdown";
+    function copySafe(node, parent) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        parent.append(document.createTextNode(node.data));
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE || !reportTags.has(node.tagName) ||
+          node.namespaceURI !== "http://www.w3.org/1999/xhtml") return;
+      const safe = document.createElement(node.tagName.toLowerCase());
+      if (node.tagName === "A") {
+        const href = node.getAttribute("href");
+        if (href) {
+          try {
+            const url = new URL(href, location.href);
+            if (["http:", "https:"].includes(url.protocol)) {
+              safe.href = url.href;
+              safe.target = "_blank";
+              safe.rel = "noopener noreferrer";
+            }
+          } catch { /* Malformed links remain as text. */ }
+        }
+      }
+      for (const child of node.childNodes) copySafe(child, safe);
+      if (node.tagName === "TABLE") {
+        const scroll = document.createElement("div");
+        scroll.className = "table-scroll";
+        scroll.tabIndex = 0;
+        scroll.setAttribute("aria-label", "报告表格，可横向滚动");
+        scroll.append(safe);
+        parent.append(scroll);
+      } else {
+        parent.append(safe);
+      }
+    }
+    for (const child of template.content.childNodes) copySafe(child, clean);
+    return clean;
+  }
+
+  function renderReport() {
+    const {report, reportMode} = state;
+    const preview = $("reportPreview");
+    $("copyReport").disabled = !report;
+    $("downloadReport").disabled = !report;
+    if (!report) {
+      preview.innerHTML = empty("暂无报告预览", "选择实验后生成报告，可复制 Markdown 或下载文件。", "report");
+      return;
+    }
+    if (reportMode === "rendered" && window.marked?.parse) {
+      try {
+        preview.replaceChildren(renderMarkdown(report.md));
+        return;
+      } catch {
+        toast("报告渲染失败，已显示 Markdown 源码。", true);
+      }
+    }
+    const pre = document.createElement("pre");
+    pre.className = "report-source mono";
+    pre.textContent = report.md;
+    if (reportMode === "rendered" && !window.marked?.parse) {
+      const note = document.createElement("p");
+      note.className = "muted small";
+      note.textContent = "Markdown 渲染库加载失败，以下为源码。";
+      preview.replaceChildren(note, pre);
+    } else {
+      preview.replaceChildren(pre);
+    }
+  }
+
+  async function copyReport() {
+    if (!state.report) return;
+    try {
+      await navigator.clipboard.writeText(state.report.md);
+    } catch {
+      const input = document.createElement("textarea");
+      input.value = state.report.md;
+      input.style.position = "fixed";
+      input.style.left = "-9999px";
+      document.body.append(input);
+      input.select();
+      let copied;
+      try { copied = document.execCommand("copy"); }
+      finally {
+        input.remove();
+        $("copyReport").focus({preventScroll: true});
+      }
+      if (!copied) throw new Error("浏览器未允许复制，请切换到 Markdown 源码后手动复制。");
+    }
+    toast("Markdown 已复制。");
+  }
+
+  function refreshInfra() {
+    if (state.infraRequest) return state.infraRequest;
+    state.infraRequest = (async () => {
+      try {
+        state.infra = await api("/api/infra/status");
+        state.infraFailed = false;
+      } catch {
+        state.infraFailed = true;
+      }
+      renderInfra();
+      renderDashboard();
+      return state.infraFailed;
+    })().finally(() => { state.infraRequest = null; });
+    return state.infraRequest;
+  }
+
+  const feeds = [
+    ["/api/datasets", "数据集", [["datasets", "datasets"], ["prompts", "prompt_templates"]]],
+    ["/api/endpoints", "模型端点", [["endpoints", "endpoints"]]],
+    ["/api/eval/jobs", "评估任务", [["jobs", "jobs"]]],
+    ["/api/judge/runs", "裁判记录", [["judgeRuns", "judge_runs"]]]
+  ];
+  // Refresh only changed collections. The forms, overlays, and scroll containers stay mounted.
+  const feedSnapshots = new Map();
+
+  function refreshData() {
+    if (state.dataRequest) return state.dataRequest;
+    state.dataRequest = (async () => {
+      const results = await Promise.allSettled(feeds.map(([path]) => api(path)));
+      const changed = new Set();
+      const failures = [];
+      for (const [i, [path, label, fields]] of feeds.entries()) {
+        const result = results[i];
+        if (result.status === "rejected") {
+          failures.push(label);
+          continue;
+        }
+        const key = JSON.stringify(result.value);
+        if (feedSnapshots.get(path) === key) continue;
+        feedSnapshots.set(path, key);
+        for (const [store, field] of fields) {
+          state[store] = Array.isArray(result.value[field]) ? result.value[field] : [];
+          state.loaded.add(store);
+          changed.add(store);
+        }
+      }
+      if (changed.size) syncSelectors();
+      if (changed.has("jobs")) {
+        state.dashboardRevision++;
+        if (state.comparison && (!jobById(state.comparison.job_a.job_id) || !jobById(state.comparison.job_b.job_id))) resetDiff();
+        renderJobs();
+        renderDashboard();
+      }
+      if (changed.has("endpoints")) {
+        renderEndpoints();
+        if (state.view === "dashboard" && state.paretoMode === "cost") renderPareto(state.jobs.filter(hasMetrics));
+      }
+      if (changed.has("judgeRuns") || changed.has("jobs")) renderJudge();
+      return failures;
+    })().finally(() => { state.dataRequest = null; });
+    return state.dataRequest;
+  }
+
+  async function reloadData() {
+    if (state.dataRequest) await state.dataRequest;
+    const failures = await refreshData();
+    if (failures.length) toast(`操作已完成，列表暂未刷新：${failures.join("、")}。`, true);
+  }
+
+  async function refreshAll(manual = false) {
+    const button = $("refreshButton");
+    const [infraFailed, failures] = await Promise.all([refreshInfra(), refreshData()]);
+    if (state.view === "jobs") {
+      for (const cell of $("jobsTable").querySelectorAll("[data-running-elapsed]")) {
+        const job = jobById(cell.dataset.runningElapsed);
+        if (job) cell.textContent = jobElapsed(job);
+      }
+    }
+    if (manual) {
+      const missed = [...failures, ...(infraFailed ? ["基础设施状态"] : [])];
+      toast(missed.length ? `刷新失败：${missed.join("、")}。` : "控制台已刷新。", Boolean(missed.length));
+      button.classList.remove("refreshing");
+    }
+  }
+
+  function changeView(id) {
+    if (state.view === id || !Object.hasOwn(views, id)) return;
+    state.scroll[state.view] = window.scrollY;
+    $("view-" + state.view).hidden = true;
+    state.view = id;
+    window.dispatchEvent(new CustomEvent("perf-view", {detail:id}));
+    $("view-" + id).hidden = false;
+    for (const button of document.querySelectorAll(".nav [data-view]")) {
+      if (button.dataset.view === id) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    }
+    $("viewTitle").textContent = views[id][0];
+    $("viewIcon").setAttribute("href", "#i-" + views[id][1]);
+    if (id === "dashboard") {
+      renderDashboard();
+      resizeCharts();
+    }
+    window.scrollTo(0, state.scroll[id] || 0);
+  }
+
+  function setPressed(attribute, value) {
+    for (const button of document.querySelectorAll(`button[${attribute}]`)) {
+      button.setAttribute("aria-pressed", String(button.getAttribute(attribute) === value));
+    }
+  }
+
+  async function busy(button, fn, errorTarget) {
+    if (button?.disabled) return;
+    if (button) {
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+    }
+    if (errorTarget) message(errorTarget);
+    try { await fn(); }
+    catch (error) {
+      const scope = errorTarget ? $(errorTarget).closest("dialog,section") : null;
+      if (scope && (scope.tagName === "DIALOG" ? scope.open : !scope.hidden)) message(errorTarget, error.message);
+      else toast(error.message || "操作失败。", true);
+    }
+    finally {
+      if (button) {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
+      }
+    }
+  }
+
+  function bindForm(formId, handler, errorTarget) {
+    const form = $(formId);
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const submit = event.submitter || form.querySelector('[type="submit"]');
+      const data = Object.fromEntries(new FormData(form));
+      void busy(submit, () => handler(data), errorTarget);
+    });
+    form.closest("dialog").addEventListener("close", () => {
+      const secret = formVal(form, "runtime_api_key");
+      if (secret) secret.value = "";
+    });
+  }
+
+  bindForm("jobForm", submitJob, "jobMessage");
+  bindForm("endpointForm", saveEndpoint, "endpointMessage");
+  bindForm("keyForm", saveKey, "keyMessage");
+  bindForm("uploadForm", uploadDataset, "uploadMessage");
+  bindForm("reviewForm", submitReview, "reviewMessage");
+  $("jobDataset").addEventListener("change", syncJobDataset);
+  $("costCurrency").addEventListener("change", () => renderPareto(state.jobs.filter(hasMetrics)));
+  $("categoryDataset").addEventListener("change", () => void renderCategoryChart(state.jobs));
+  $("jobSearch").addEventListener("input", renderJobs);
+  $("jobStatus").addEventListener("change", renderJobs);
+  for (const id of ["cmpJobA", "cmpJobB"]) $(id).addEventListener("change", resetDiff);
+  for (const id of ["reportType", "reportJobSelect", "reportA", "reportB", "reportJudge"]) {
+    $(id).addEventListener("change", () => {
+      syncReportType();
+      clearReport();
+    });
+  }
+  document.addEventListener("focusout", event => {
+    if (event.target instanceof HTMLSelectElement) queueMicrotask(syncSelectors);
+  });
+  $("jobDrawer").addEventListener("close", () => {
+    state.detailSequence++;
+    state.detail = null;
+  });
+  $("judgeDialog").addEventListener("close", () => { state.judgeSequence++; });
+
+  document.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button || button.disabled) return;
+    const {action, view, diff, detail, reportMode, pareto, id} = button.dataset;
+    if (view) changeView(view);
+    if (pareto) {
+      state.paretoMode = pareto;
+      setPressed("data-pareto", pareto);
+      renderPareto(state.jobs.filter(hasMetrics));
+    }
+    if (diff) {
+      state.diffFilter = diff;
+      setPressed("data-diff", diff);
+      renderDiff();
+    }
+    if (detail) {
+      state.detailFilter = detail;
+      setPressed("data-detail", detail);
+      renderJobDetails();
+    }
+    if (reportMode) {
+      state.reportMode = reportMode;
+      setPressed("data-report-mode", reportMode);
+      renderReport();
+    }
+    switch (action) {
+      case "refresh":
+        button.classList.add("refreshing");
+        void busy(button, () => refreshAll(true));
+        break;
+      case "close":
+        button.closest("dialog").close();
+        break;
+      case "new-job":
+        openJobForm();
+        break;
+      case "upload-dataset":
+        $("uploadForm").reset();
+        message("uploadMessage");
+        $("uploadDialog").showModal();
+        break;
+      case "human-pass":
+      case "human-fail": {
+        const row = state.detail?.results.find(sample => sample.sample_id === id);
+        if (row) void busy(button, () => saveReview({jobId: state.detail.job.job_id, sampleId: id},
+          action === "human-pass" ? "pass" : "fail", row.human_note || ""));
+        break;
+      }
+      case "human-note":
+        openReview(id);
+        break;
+      case "new-endpoint":
+        openEndpointForm();
+        break;
+      case "delete-endpoint":
+        void busy(button, () => deleteEndpoint(id));
+        break;
+      case "gpu-bind":
+        gpuReport.bind(state.endpoints.find(ep => ep.id === id));
+        break;
+      case "edit-endpoint":
+        openEndpointForm(id);
+        break;
+      case "inject-key":
+        openKeyForm(id);
+        break;
+      case "details":
+        $("jobDrawer").dataset.jobId = id;
+        void loadDetails(id, true);
+        break;
+      case "refresh-details":
+        void busy(button, () => loadDetails($("jobDrawer").dataset.jobId, !state.detail));
+        break;
+      case "resume":
+        void busy(button, () => resumeJob(id));
+        break;
+      case "pause":
+        void busy(button, () => pauseJob(id));
+        break;
+      case "delete-job":
+        void busy(button, () => deleteJob(id));
+        break;
+      case "job-report":
+        void busy(button, () => loadReport(id), "reportMessage");
+        break;
+      case "load-diff":
+        void busy(button, loadDiff, "compareMessage");
+        break;
+      case "start-judge":
+        void busy(button, startJudge, "compareMessage");
+        break;
+      case "download-comparison":
+        void busy(button, () => downloadComparison(), "compareMessage");
+        break;
+      case "judge-details":
+        void openJudgeDetails(id);
+        break;
+      case "judge-report":
+        void busy(button, () => downloadComparison(id), "compareMessage");
+        break;
+      case "preview-report":
+        void busy(button, () => loadReport(), "reportMessage");
+        break;
+      case "copy-report":
+        void busy(button, copyReport, "reportMessage");
+        break;
+      case "download-report":
+        if (state.report) downloadMarkdown(state.report.md, state.report.filename);
+        break;
+    }
+  });
+
+  const evalCharts = new Map();
+  const evalHardwareColors = new Map();
+  const evalChartPalette = ['#2563eb', '#0891b2', '#059669', '#ea580c', '#7c3aed', '#db2777', '#475569', '#a16207'];
+  const chartAxisInk = '#526179';
+  const chartGridInk = '#e2e8f0';
+  const chartAccuracy = (job) => Math.max(0, Math.min(100, (Number(job.accuracy) || 0) * 100));
+  const chartRate = (job) => Math.max(0, Number(job.avg_tps) || 0);
+  const chartThinkCount = (job) => Math.max(0, Number(job.avg_think_tokens) || 0);
+  const chartName = (job) => String(job.name || job.model_name || job.job_id || '评估任务');
+  const chartHardware = (job) => String(job.hardware_tag || '硬件未标注');
+
+  function chartColor(hardware) {
+    if (!evalHardwareColors.has(hardware)) {
+      const index = evalHardwareColors.size;
+      evalHardwareColors.set(hardware, evalChartPalette[index] || 'hsl(' + ((index * 137.508) % 360) + ',64%,40%)');
+    }
+    return evalHardwareColors.get(hardware);
+  }
+
+  function chartNote(id, text) {
+    const host = $(id);
+    if (!host) return;
+    evalCharts.get(id)?.dispose();
+    evalCharts.delete(id);
+    const note = document.createElement('div');
+    note.className = 'chart-note';
+    note.textContent = text;
+    host.replaceChildren(note);
+  }
+
+  function setEvalChart(id, option) {
+    const host = $(id);
+    if (!host) return;
+    if (!evalCharts.has(id)) {
+      host.replaceChildren();
+      evalCharts.set(id, window.echarts.init(host));
+    }
+    const chart = evalCharts.get(id);
+    const previous = chart.getOption();
+    if (option.legend && previous?.legend?.[0]?.selected) option.legend.selected = previous.legend[0].selected;
+    const zoom = previous?.dataZoom?.[0];
+    if (option.dataZoom?.length && zoom && Number.isFinite(zoom.start) && Number.isFinite(zoom.end)) {
+      const {startValue, endValue, ...config} = option.dataZoom[0];
+      option.dataZoom[0] = {...config, start: zoom.start, end: zoom.end};
+    }
+    chart.setOption({
+      animationDuration: 320,
+      animationDurationUpdate: 180,
+      textStyle: {fontFamily: 'inherit'},
+      aria: {enabled: true},
+      ...option,
+    }, {notMerge: true});
+  }
+
+  function chartAxis(name, options = {}) {
+    return {
+      type: 'value', name, nameLocation: 'middle', nameGap: 35, min: 0,
+      nameTextStyle: {color: chartAxisInk, fontSize: 11},
+      axisLabel: {color: chartAxisInk, fontSize: 10},
+      splitLine: {lineStyle: {color: chartGridInk, type: 'dashed'}},
+      ...options,
+    };
+  }
+
+  function chartTooltip(formatter, trigger = 'item') {
+    return {
+      trigger, formatter, confine: true,
+      backgroundColor: '#fff', borderColor: chartGridInk, padding: [11, 14],
+      textStyle: {color: '#0f172a', fontSize: 12},
+      extraCssText: 'max-width:270px;white-space:normal;overflow-wrap:anywhere;border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.12);font-variant-numeric:tabular-nums;',
+    };
+  }
+
+  function chartTooltipTitle(job) {
+    return '<strong>' + escapeHtml(chartName(job)) + '</strong><br><span style="color:#64748b">' +
+      escapeHtml(job.model_name || '模型未标注') + ' · ' + escapeHtml(chartHardware(job)) + '</span><br>';
+  }
+
+  function chartScalar(value, digits = 0) {
+    return escapeHtml(num(value, digits));
+  }
+
+  function chartLegend() {
+    return {
+      type: 'scroll', bottom: 5, left: 'center', width: '90%', itemWidth: 10, itemHeight: 7,
+      textStyle: {color: chartAxisInk, fontSize: 11, width: 118, overflow: 'truncate'},
+    };
+  }
+
+  function chartPointLabels() {
+    return {
+      show: true, position: 'top', distance: 6, color: '#334155', width: 105,
+      overflow: 'truncate', fontSize: 10, formatter: (point) => point.data.name,
+    };
+  }
+
+  function chartParetoFrontier(points, costMode) {
+    const sorted = [...points].sort((a, b) =>
+      (costMode ? a.value[0] - b.value[0] : b.value[0] - a.value[0]) || b.value[1] - a.value[1]);
+    const frontier = [];
+    let bestAccuracy = -Infinity;
+    for (const {value} of sorted) {
+      if (value[1] > bestAccuracy) {
+        frontier.push(value);
+        bestAccuracy = value[1];
+      }
+    }
+    return frontier.reverse();
+  }
+
+  function chartParetoOptions(jobs, costMode, currency) {
+    const grouped = new Map();
+    for (const job of jobs) {
+      const hardware = chartHardware(job);
+      if (!grouped.has(hardware)) grouped.set(hardware, []);
+      const rate = costMode ? endpointById(job.endpoint_id).cost_per_1m_tokens : chartRate(job);
+      grouped.get(hardware).push({name: chartName(job), value: [rate, chartAccuracy(job)], job});
+    }
+    const frontier = chartParetoFrontier([...grouped.values()].flat(), costMode);
+    const scatter = [...grouped].map(([hardware, data]) => ({
+      type: 'scatter', name: hardware, data, symbolSize: 11, z: 3,
+      label: chartPointLabels(), labelLayout: {hideOverlap: true},
+      itemStyle: {color: chartColor(hardware), opacity: .94, borderWidth: 1, borderColor: '#ffffff'},
+      emphasis: {scale: 1.25, focus: 'series'},
+    }));
+    return {
+      grid: {top: 29, right: 29, bottom: 84, left: 57},
+      legend: chartLegend(),
+      xAxis: chartAxis(costMode ? `${currency} / 百万输出 Token` : 'Output Speed (tok/s)'),
+      yAxis: chartAxis('Accuracy (%)', {max: 100}),
+      tooltip: chartTooltip(({data}) => data?.job ? chartTooltipTitle(data.job) +
+        (costMode ? '单位成本 <b>' + chartScalar(data.value[0], 4) + ' ' + currency + ' / 百万 Token</b>'
+                  : '输出速度 <b>' + chartScalar(data.value[0], 2) + ' tok/s</b><br>usage 覆盖率 ' + escapeHtml(pct(data.job.usage_coverage ?? 0))) +
+        '<br>规则通过率 <b>' + escapeHtml(pct(data.job.accuracy)) + '</b>' : ''),
+      series: [...scatter, ...(frontier.length > 1 ? [{
+        type: 'line', name: 'Pareto 前沿', data: frontier, silent: true, symbol: 'none', z: 1,
+        lineStyle: {color: '#94a3b8', width: 1.5, type: 'dashed'},
+        itemStyle: {color: '#94a3b8'}, tooltip: {show: false},
+      }] : [])],
+    };
+  }
+
+  function renderPareto(jobs) {
+    const costMode = state.paretoMode === "cost";
+    const currency = $("costCurrency").value;
+    $("costCurrency").hidden = !costMode;
+    $("paretoTitle").textContent = costMode ? "成本效率 vs 规则通过率" : "输出速度 vs 规则通过率";
+    $("paretoHelp").textContent = costMode ? "成本越低越好 · 使用端点当前配置价格 · 仅比较相同币种" : "输出速度越高越好 · 帕累托前沿";
+    $("chartPareto").setAttribute("aria-label", $("paretoTitle").textContent);
+    if (!window.echarts?.init) return;
+    const comparable = jobs.filter(job => {
+      if (!costMode) return chartRate(job) > 0;
+      const endpoint = endpointById(job.endpoint_id);
+      return job.status === "completed" && endpoint?.cost_currency === currency && endpoint.cost_per_1m_tokens > 0;
+    });
+    if (comparable.length) setEvalChart("chartPareto", chartParetoOptions(comparable, costMode, currency));
+    else chartNote("chartPareto", costMode ? "暂无此币种的已配置成本。请在异构算力端点填写单位成本。" : "当前实验没有可用的输出速度数据。");
+  }
+
+  async function renderCategoryChart(jobs) {
+    if (!window.echarts?.init) return;
+    const groups = new Map();
+    for (const job of jobs.filter(job => job.status === "completed")) {
+      const key = JSON.stringify([job.dataset_name, job.dataset_sha256, job.total_samples]);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(job);
+    }
+    const options = [...groups].sort((a, b) => b[1].length - a[1].length).map(([key, [job]]) =>
+      [key, `${job.dataset_name} · ${job.total_samples} 题 · ${job.dataset_sha256.slice(0, 8)}`]);
+    option("categoryDataset", options, "选择数据集与样本范围", options[0]?.[0]);
+    const selected = groups.get($("categoryDataset").value) || [];
+    const key = JSON.stringify(selected.map(job => [job.job_id, job.finished_at]));
+    if (key === state.categoryKey) return;
+    state.categoryKey = key;
+    const seq = ++state.categorySequence;
+    chartNote("chartCategory", selected.length ? "正在读取各题型统计…" : "请选择一个已有完成任务的数据集。");
+    const results = await Promise.allSettled(selected.map(job =>
+      api(`/api/eval/jobs/${encodeURIComponent(job.job_id)}/breakdown`)));
+    if (seq !== state.categorySequence || !selected.length) return;
+    if (state.view !== "dashboard") {
+      state.categoryKey = "";
+      return;
+    }
+    const seriesData = results.flatMap((result, index) => result.status === "fulfilled"
+      ? [{job: selected[index], byCategory: new Map(result.value.categories.map(row => [row.category, row]))}] : []);
+    if (!seriesData.length) {
+      chartNote("chartCategory", "暂时无法获取题型统计。");
+      return;
+    }
+    const categories = [...new Set(seriesData.flatMap(series => [...series.byCategory.keys()]))].sort();
+    setEvalChart("chartCategory", {
+      grid: {top: 22, bottom: 85, left: 57, right: 25},
+      legend: chartLegend(),
+      xAxis: {type: "category", data: categories, axisLabel: {width: 115, overflow: "truncate", hideOverlap: true}},
+      yAxis: chartAxis("规则通过率 (%)", {max: 100}),
+      tooltip: chartTooltip(({data}) => data?.row ? `${chartTooltipTitle(data.job)}${escapeHtml(data.row.category)} · ${pct(data.row.accuracy)}（${num(data.row.passed)}/${num(data.row.total)}）` : ""),
+      series: seriesData.map(({job, byCategory}) => ({name: chartName(job), type: "bar", barMaxWidth: 28,
+        data: categories.map(category => {
+          const row = byCategory.get(category);
+          return row ? {value: row.accuracy * 100, row, job} : null;
+        })})),
+    });
+  }
+
+  function chartBarOptions(jobs) {
+    const accuracySeries = 'Accuracy (%)';
+    const latencySeries = 'Avg TTFT (ms)';
+    return {
+      grid: {top: 36, right: 51, bottom: jobs.length > 7 ? 118 : 83, left: 51},
+      legend: chartLegend(),
+      dataZoom: jobs.length > 7 ? [{
+        type: 'slider', show: true, height: 14, bottom: 28,
+        startValue: 0, endValue: 6,
+        showDetail: false, brushSelect: false,
+        backgroundColor: '#f8fafc', fillerColor: 'rgba(37,99,235,.13)',
+      }] : [],
+      xAxis: {
+        type: 'category', data: jobs.map((job, index) => String(index)),
+        axisTick: {show: false}, axisLine: {lineStyle: {color: chartGridInk}},
+        axisLabel: {
+          color: chartAxisInk, fontSize: 10, interval: 0, width: 76, overflow: 'truncate', hideOverlap: true,
+          formatter: (index) => chartName(jobs[Number(index)] || {}),
+        },
+      },
+      yAxis: [
+        chartAxis(accuracySeries, {max: 100, nameLocation: 'end', nameGap: 12}),
+        chartAxis(latencySeries, {nameLocation: 'end', nameGap: 12, splitLine: {show: false}}),
+      ],
+      tooltip: chartTooltip((items) => {
+        const point = items[0];
+        const job = point && jobs[point.dataIndex];
+        if (!job) return '';
+        const ttft = Number(job.avg_ttft_ms);
+        return chartTooltipTitle(job) + '规则通过率 <b>' + escapeHtml(pct(job.accuracy)) +
+          '</b><br>平均首字延迟 <b>' + (ttft > 0 ? chartScalar(ttft, 1) + ' ms' : '—') + '</b>';
+      }, 'axis'),
+      series: [
+        {type: 'bar', name: accuracySeries, data: jobs.map(chartAccuracy), barMaxWidth: 30,
+          itemStyle: {color: '#2563eb', borderRadius: [5, 5, 0, 0]}},
+        {type: 'line', name: latencySeries, data: jobs.map((job) => Number(job.avg_ttft_ms) > 0 ? Number(job.avg_ttft_ms) : null),
+          yAxisIndex: 1, symbol: 'circle', symbolSize: 7, connectNulls: false,
+          itemStyle: {color: '#b45309'}, lineStyle: {width: 2, color: '#d97706'}},
+      ],
+    };
+  }
+
+  function chartAblationKey(job) {
+    const sampling = job.sampling_params || {};
+    const configuration = Object.entries(sampling).sort(([a], [b]) => a.localeCompare(b));
+    return JSON.stringify([
+      job.endpoint_id, job.model_name, job.hardware_tag, job.precision, job.dataset_name,
+      job.dataset_sha256, job.total_samples, job.prompt_hash, configuration,
+    ]);
+  }
+
+  function chartMeanPair(points) {
+    const sum = points.reduce(([x, y], point) => [x + point.value[0], y + point.value[1]], [0, 0]);
+    return sum.map((value) => value / points.length);
+  }
+
+  function chartThinkingOptions(jobs) {
+    const modes = [
+      {name: 'think', color: '#7c3aed', symbol: 'diamond'},
+      {name: 'no_think', color: '#0891b2', symbol: 'circle'},
+      {name: 'default', color: '#64748b', symbol: 'triangle'},
+    ];
+    const matched = new Map();
+    const byMode = new Map(modes.map(({name}) => [name, []]));
+    for (const job of jobs) {
+      const mode = byMode.has(job.thinking_mode) ? job.thinking_mode : 'default';
+      const tokens = chartThinkCount(job);
+      const point = {name: chartName(job), value: [tokens, chartAccuracy(job)], job,
+        ...(tokens === 0 ? {label: {position: 'right'}} : {})};
+      byMode.get(mode).push(point);
+      // Match only completed runs with a known workload and identical recorded configuration.
+      if (mode !== 'default' && job.status === 'completed' && job.dataset_sha256 && job.prompt_hash) {
+        const key = chartAblationKey(job);
+        if (!matched.has(key)) matched.set(key, {think: [], no_think: []});
+        matched.get(key)[mode].push(point);
+      }
+    }
+    const segments = [...matched.values()].filter(({think, no_think}) => think.length && no_think.length)
+      .map(({think, no_think}) => ({coords: [chartMeanPair(no_think), chartMeanPair(think)]}));
+    return {
+      grid: {top: 29, right: 31, bottom: 86, left: 61},
+      legend: chartLegend(),
+      xAxis: chartAxis('平均 Think Tokens'),
+      yAxis: chartAxis('Accuracy (%)', {max: 100}),
+      tooltip: chartTooltip(({data, seriesName}) => data?.job ? chartTooltipTitle(data.job) +
+        '思考模式 <b>' + escapeHtml(seriesName) + '</b><br>平均思考 Token <b>' +
+        chartScalar(data.value[0], 1) + '</b><br>规则通过率 <b>' + escapeHtml(pct(data.job.accuracy)) + '</b>' : ''),
+      series: [
+        ...modes.filter(({name}) => byMode.get(name).length).map(({name, color, symbol}) => ({
+          type: 'scatter', name, symbol, data: byMode.get(name), symbolSize: 12, z: 3,
+          label: chartPointLabels(), labelLayout: {hideOverlap: true},
+          itemStyle: {color, borderColor: '#ffffff', borderWidth: 1},
+          emphasis: {scale: 1.25, focus: 'series'},
+        })),
+        ...(segments.length ? [{
+          type: 'lines', coordinateSystem: 'cartesian2d', name: '同配置均值', data: segments,
+          silent: true, z: 1, itemStyle: {color: '#a78bfa'},
+          lineStyle: {color: '#a78bfa', type: 'dashed', width: 1.4, opacity: .8},
+          tooltip: {show: false},
+        }] : []),
+      ],
+    };
+  }
+
+  function renderCharts(jobs) {
+    const chartIds = ['chartPareto', 'chartBar', 'chartThink', 'chartCategory'];
+    if (!window.echarts?.init) {
+      chartIds.forEach((id) => chartNote(id, '图表库加载失败，评估数据仍可在任务中心查看。'));
+      return;
+    }
+    if (!jobs.length) {
+      chartIds.forEach((id) => chartNote(id, '暂无可绘制的实验数据。'));
+      return;
+    }
+    renderPareto(jobs);
+    void renderCategoryChart(jobs);
+    setEvalChart('chartBar', chartBarOptions(jobs));
+    setEvalChart('chartThink', chartThinkingOptions(jobs));
+    resizeCharts();
+  }
+
+  function resizeCharts() {
+    for (const [id, chart] of evalCharts) {
+      const host = $(id);
+      if (host?.clientWidth && host.clientHeight) chart.resize();
+    }
+  }
+
+  function init() {
+    syncSelectors();
+    renderInfra();
+    renderDashboard();
+    renderJobs();
+    renderJudge();
+    renderDiff();
+    renderEndpoints();
+    renderReport();
+    const chartScript = document.querySelector('script[src*="/echarts@"]');
+    chartScript?.addEventListener("load", () => {
+      state.drawnRevision = -1;
+      renderDashboard();
+    });
+    document.querySelector('script[src*="/marked@"]')?.addEventListener("load", () => {
+      if (state.report && state.reportMode === "rendered") renderReport();
+    });
+    window.addEventListener("resize", resizeCharts, {passive: true});
+    const reportId = new URLSearchParams(location.search).get("report");
+    void refreshAll().then(() => {
+      if (reportId && jobById(reportId) && state.view === "dashboard") {
+        void busy(null, () => loadReport(reportId), "reportMessage");
+      }
+    });
+    setInterval(() => void refreshAll(), 4000);
+  }
+
+  init();
+  </script>
+  <link rel="stylesheet" href="/static/perf.css">
+  <link rel="stylesheet" href="/static/energy.css">
+  <script src="/static/energy.js"></script>
+  <script src="/static/perf-gpu.js"></script>
+  <script src="/static/perf.js"></script>
+  <link rel="stylesheet" href="/static/cluster.css">
+  <script src="/static/cluster.js"></script>
+</body>
+</html>

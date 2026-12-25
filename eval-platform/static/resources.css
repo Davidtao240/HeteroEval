@@ -1,0 +1,30 @@
+#gpuReport {margin:14px 0;padding:18px;border:1px solid var(--line);border-radius:12px;background:white;overflow-wrap:anywhere}
+.gpu-top {display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.gpu-top h2 {margin-right:auto}
+.gpu-note,.gpu-notice:not(:empty){margin:12px 0;padding:10px 14px;border-radius:7px;background:#eff6ff;color:#164e98}
+.gpu-block {margin:15px 0}
+.gpu-block h3 {font-size:15px;margin:10px 0 4px}
+.gpu-values,.gpu-form {display:grid;grid-template-columns:repeat(auto-fit,minmax(134px,1fr));gap:10px;margin:14px 0}
+.gpu-values div {display:grid;gap:5px;background:#f5f8fc;border-radius:8px;padding:12px}
+.gpu-values small,.gpu-device small {color:#556581}
+.gpu-values strong {font-size:17px;color:#215fc9}
+.gpu-values strong.gpu-high,#gpuReport [data-error] {color:#c72330}
+#gpuReport details,.gpu-pick details {border-top:1px solid var(--line);padding:9px 0}
+#gpuReport summary,.gpu-pick summary {cursor:pointer;font-weight:600;color:#264775}
+#gpuReport details[open]>summary,.gpu-pick details[open]>summary {margin-bottom:10px}
+#gpuReport canvas,#gpuReport [data-jobs]{width:100%;margin:10px 0}
+#gpuReport [data-jobs]{height:98px}
+#gpuReport .actions select{width:auto;max-width:100%}
+.gpu-table{overflow:auto}
+.gpu-table table{min-width:640px}
+.gpu-form {grid-template-columns:1fr 1fr}
+.gpu-form label{display:grid;gap:5px}
+.gpu-form input,.gpu-form select,.gpu-device>input,#gpuReport select{min-width:0;background:white;border:1px solid var(--line);border-radius:6px;padding:7px 9px;color:inherit;font:inherit}
+.gpu-pick{margin:12px 0}
+.gpu-dialog p{margin:5px 0}
+.gpu-device{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+.gpu-device label{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.gpu-device input[type=checkbox]{width:16px;height:16px}
+.gpu-device input:last-child{max-width:95px}
+.gpu-dialog .actions{margin-top:12px}
+@media(max-width:550px){.gpu-form{grid-template-columns:1fr}#gpuReport{padding:10px}}

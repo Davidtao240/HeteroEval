@@ -1,0 +1,75 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: modeljobs.heteroai.io
+spec:
+  group: heteroai.io
+  names:
+    plural: modeljobs
+    singular: modeljob
+    kind: ModelJob
+    shortNames:
+      - mj
+  scope: Namespaced
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Model
+          type: string
+          jsonPath: .spec.model
+        - name: Replicas
+          type: integer
+          jsonPath: .spec.replicas
+        - name: Ready
+          type: integer
+          jsonPath: .status.readyReplicas
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: GPU
+          type: string
+          jsonPath: .spec.gpuModel
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required:
+                - model
+                - image
+                - replicas
+              properties:
+                model:
+                  type: string
+                image:
+                  type: string
+                replicas:
+                  type: integer
+                  minimum: 0
+                  maximum: 10
+                gpuModel:
+                  type: string
+                minFreeMiB:
+                  type: integer
+                  minimum: 0
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                readyReplicas:
+                  type: integer
+                observedPods:
+                  type: array
+                  items:
+                    type: string
+                message:
+                  type: string

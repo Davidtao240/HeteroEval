@@ -1,0 +1,11 @@
+apiVersion: heteroai.io/v1alpha1
+kind: ModelJob
+metadata:
+  name: qwen-7b-job
+  namespace: hetero-ai-ctrl-lab
+spec:
+  model: qwen2.5-7b-instruct
+  image: hetero-ai-gateway:lab-drain
+  replicas: 2
+  gpuModel: NVIDIA A100-PCIE-40GB
+  minFreeMiB: 16384

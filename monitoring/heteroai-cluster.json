@@ -1,0 +1,2638 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus",
+      "type": "datasource",
+      "description": "请选择采集 HeteroAI 集群的 Prometheus",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
+  ],
+  "uid": "het09-cluster",
+  "id": null,
+  "version": 0,
+  "schemaVersion": 42,
+  "title": "HeteroAI｜异构 GPU 集群监控中心",
+  "description": "总览和主机区按节点统计，卡号只影响单卡区。采集不全时以有效卡数为准。北京时间，每 15 秒刷新。",
+  "editable": true,
+  "annotations": {
+    "list": []
+  },
+  "tags": [
+    "HeteroAI",
+    "GPU",
+    "DCGM"
+  ],
+  "timezone": "Asia/Shanghai",
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "15s",
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "15s",
+      "30s",
+      "1m",
+      "5m",
+      "15m"
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "node",
+        "label": "节点",
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [
+          {
+            "text": "lab01",
+            "value": "lab01",
+            "selected": false
+          },
+          {
+            "text": "lab02",
+            "value": "lab02",
+            "selected": false
+          },
+          {
+            "text": "lab5090",
+            "value": "lab5090",
+            "selected": false
+          }
+        ],
+        "hide": 0,
+        "skipUrlSync": false,
+        "type": "custom",
+        "query": "lab01, lab02, lab5090"
+      },
+      {
+        "name": "gpu",
+        "label": "卡号（单卡区）",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "[0-7]",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "query": {
+          "query": "label_values(DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",node=~\"${node:regex}\"}, gpu)",
+          "refId": "gpu_list"
+        },
+        "definition": "label_values(DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",node=~\"${node:regex}\"}, gpu)",
+        "refresh": 2,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "hide": 0,
+        "sort": 3,
+        "regex": "/^[0-7]$/",
+        "skipUrlSync": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "在线节点",
+      "description": "只统计主机采集成功的节点，推理可用性需要另行核验。",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#56C6AE"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#56C6AE",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 32
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "(count(min by (node) (((up{job=\"node-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"node-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))) or vector(0))",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "当前",
+          "interval": "5s"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "B",
+          "expr": "count(group by (node)(label_replace((label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\")),\"picked\",\"yes\",\"node\",\"${node:regex}\") unless (label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\"))))",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "预期",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "可观测 GPU",
+      "description": "利用率为 0% 的显卡仍计入有效样本。",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#56C6AE"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#56C6AE",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "titleSize": 13,
+          "valueSize": 32
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "(count(((DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} >= 0 and DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))) or vector(0))",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "当前",
+          "interval": "5s"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "B",
+          "expr": "count(group by (node)(label_replace((label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\")),\"picked\",\"yes\",\"node\",\"${node:regex}\") unless (label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\")))) * 8",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "预期",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "平均利用率",
+      "description": "按卡算术平均，缺失卡不补零。",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "textMode": "value",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 32
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "avg(((DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} >= 0 and DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)))",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "平均利用率",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "GPU 总功率",
+      "description": "按所选节点即时汇总，缺测时只含有效卡。",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "decimals": 2,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#70DBED"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#70DBED",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "textMode": "value",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 26
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "sum(((DCGM_FI_DEV_POWER_USAGE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} >= 0 and DCGM_FI_DEV_POWER_USAGE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_POWER_USAGE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)))",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "GPU 总功率",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "已用显存",
+      "description": "DCGM 的已用显存求和，按 1024 换算。",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "gbytes",
+          "decimals": 2,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#AF92EA"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#AF92EA",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "textMode": "value",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 26
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "sum(((DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} >= 0 and DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))) / 1024",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "已用显存",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "最高温度",
+      "description": "取所选节点中温度最高的单卡。",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 0,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#FFB357"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#FFB357",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "textMode": "value",
+        "wideLayout": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "valueSize": 32
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "max(((DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} >= 0 and DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)))",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "最高温度",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "采集状态与有效卡数 · 每节点预期 8 张",
+      "description": "正常指最近 20 秒有成功抓取。不可达指抓取失败，缺报指目标消失或过期。右侧各列为有效卡数，少于 8 张时总览仅汇总可用样本。",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 16,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "缺报",
+          "decimals": 0,
+          "custom": {
+            "align": "center",
+            "minWidth": 55,
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^node.*"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "节点"
+              },
+              {
+                "id": "custom.align",
+                "value": "left"
+              },
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^01$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "主机采集"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "index": 0,
+                        "text": "缺报",
+                        "color": "#FFB357"
+                      },
+                      "0": {
+                        "index": 1,
+                        "text": "不可达",
+                        "color": "#F17083"
+                      },
+                      "1": {
+                        "index": 2,
+                        "text": "正常",
+                        "color": "#56C6AE"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#F17083",
+                      "value": null
+                    },
+                    {
+                      "color": "#56C6AE",
+                      "value": 8
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^02$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "GPU 采集"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "index": 0,
+                        "text": "缺报",
+                        "color": "#FFB357"
+                      },
+                      "0": {
+                        "index": 1,
+                        "text": "不可达",
+                        "color": "#F17083"
+                      },
+                      "1": {
+                        "index": 2,
+                        "text": "正常",
+                        "color": "#56C6AE"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#F17083",
+                      "value": null
+                    },
+                    {
+                      "color": "#56C6AE",
+                      "value": 8
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^03$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "利用率"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "index": 0,
+                        "text": "未知",
+                        "color": "#FFB357"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#F17083",
+                      "value": null
+                    },
+                    {
+                      "color": "#56C6AE",
+                      "value": 8
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^04$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "功率"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "index": 0,
+                        "text": "未知",
+                        "color": "#FFB357"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#F17083",
+                      "value": null
+                    },
+                    {
+                      "color": "#56C6AE",
+                      "value": 8
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^05$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "温度"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "index": 0,
+                        "text": "未知",
+                        "color": "#FFB357"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#F17083",
+                      "value": null
+                    },
+                    {
+                      "color": "#56C6AE",
+                      "value": 8
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^06$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "显存"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "index": 0,
+                        "text": "未知",
+                        "color": "#FFB357"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#F17083",
+                      "value": null
+                    },
+                    {
+                      "color": "#56C6AE",
+                      "value": 8
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^07$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "频率"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "index": 0,
+                        "text": "未知",
+                        "color": "#FFB357"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#F17083",
+                      "value": null
+                    },
+                    {
+                      "color": "#56C6AE",
+                      "value": 8
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [],
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "label_replace(((min by(node)((up{job=\"node-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"node-exporter\",node=~\"${node:regex}\"}) <= 20))) or on(node) (-1 * group by (node)(label_replace((label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\")),\"picked\",\"yes\",\"node\",\"${node:regex}\") unless (label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\")))))),\"item\",\"01\",\"\",\"\") or label_replace(((min by(node)((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20))) or on(node) (-1 * group by (node)(label_replace((label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\")),\"picked\",\"yes\",\"node\",\"${node:regex}\") unless (label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\")))))),\"item\",\"02\",\"\",\"\") or label_replace(((count by(node)(((DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} >= 0 and DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))) or on(node) (0 * min by(node)(((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))) or on(node) (-1 * group by (node)(label_replace((label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\")),\"picked\",\"yes\",\"node\",\"${node:regex}\") unless (label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\")))))),\"item\",\"03\",\"\",\"\") or label_replace(((count by(node)(((DCGM_FI_DEV_POWER_USAGE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} >= 0 and DCGM_FI_DEV_POWER_USAGE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_POWER_USAGE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))) or on(node) (0 * min by(node)(((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))) or on(node) (-1 * group by (node)(label_replace((label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\")),\"picked\",\"yes\",\"node\",\"${node:regex}\") unless (label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\")))))),\"item\",\"04\",\"\",\"\") or label_replace(((count by(node)(((DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} >= 0 and DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))) or on(node) (0 * min by(node)(((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))) or on(node) (-1 * group by (node)(label_replace((label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\")),\"picked\",\"yes\",\"node\",\"${node:regex}\") unless (label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\")))))),\"item\",\"05\",\"\",\"\") or label_replace(((count by(node)((100 * ((DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} >= 0 and DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)) / on(node, UUID, gpu, modelName) ((((DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} >= 0 and DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)) + on(node, UUID, gpu, modelName) ((DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} >= 0 and DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))) > 0))) or on(node) (0 * min by(node)(((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))) or on(node) (-1 * group by (node)(label_replace((label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\")),\"picked\",\"yes\",\"node\",\"${node:regex}\") unless (label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\")))))),\"item\",\"06\",\"\",\"\") or label_replace(((count by(node)(((DCGM_FI_DEV_SM_CLOCK{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} >= 0 and DCGM_FI_DEV_SM_CLOCK{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_SM_CLOCK{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))) or on(node) (0 * min by(node)(((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))) or on(node) (-1 * group by (node)(label_replace((label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\")),\"picked\",\"yes\",\"node\",\"${node:regex}\") unless (label_replace(vector(1),\"node\",\"lab01\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab02\",\"\",\"\") or label_replace(vector(1),\"node\",\"lab5090\",\"\",\"\")))))),\"item\",\"07\",\"\",\"\")",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "legendFormat": "",
+          "interval": "5s"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "item",
+            "rowField": "node",
+            "valueField": "Value",
+            "emptyValue": "null"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "node\\item": 0,
+              "01": 1,
+              "02": 2,
+              "03": 3,
+              "04": 4,
+              "05": 5,
+              "06": 6,
+              "07": 7
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "各节点最热卡与超温卡",
+      "description": "每节点显示最高温度的卡及所有超过提示线的卡。P40 > 80°C，RTX 5090 > 82°C。即时提示与持续告警分开。",
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 0,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#56C6AE",
+                "value": null
+              },
+              {
+                "color": "#F17083",
+                "value": 81
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "${__field.labels.modelName} · ${__field.labels.UUID}",
+              "url": "/d/het09-cluster?${__url_time_range}&var-node=${__field.labels.node}&var-gpu=${__field.labels.gpu}",
+              "targetBlank": true
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^lab5090-GPU.*"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#56C6AE",
+                      "value": null
+                    },
+                    {
+                      "color": "#F17083",
+                      "value": 83
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "text": {
+          "titleSize": 11,
+          "valueSize": 21
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "topk by(node)(1,((DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} >= 0 and DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))) or (((DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",modelName=\"Tesla P40\"} >= 0 and DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",modelName=\"Tesla P40\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",modelName=\"Tesla P40\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)) > 80) or (((DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",modelName=\"NVIDIA GeForce RTX 5090\"} >= 0 and DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",modelName=\"NVIDIA GeForce RTX 5090\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",modelName=\"NVIDIA GeForce RTX 5090\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)) > 82)",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "{{node}}-GPU{{gpu}}",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "节点对比  /  所选节点的全部显卡",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "各节点平均利用率",
+      "description": "同型号单卡利用率的算术平均。",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "pointSize": 3,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 350
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "avg by(node,modelName)(((DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} >= 0 and DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)))",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{node}} · {{modelName}}",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "各节点 GPU 总功率",
+      "description": "每个采样点按节点和型号求和。",
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "decimals": 1,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "pointSize": 3,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 350
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "sum by(node,modelName)(((DCGM_FI_DEV_POWER_USAGE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} >= 0 and DCGM_FI_DEV_POWER_USAGE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_POWER_USAGE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)))",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{node}} · {{modelName}}",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "单卡资源  /  节点 $node  ·  GPU $gpu",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 13,
+      "type": "bargauge",
+      "title": "GPU 利用率 · 当前",
+      "description": "当前所选显卡。超过 90% 标红，仅作负载提示，可滚动查看全部显卡。",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 12,
+        "h": 18
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              },
+              {
+                "color": "#F17083",
+                "value": 90.00000000000001
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100,
+          "links": [
+            {
+              "title": "${__field.labels.modelName} · ${__field.labels.UUID}",
+              "url": "/d/het09-cluster?${__url_time_range}&var-node=${__field.labels.node}&var-gpu=${__field.labels.gpu}",
+              "targetBlank": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "orientation": "horizontal",
+        "namePlacement": "left",
+        "valueMode": "color",
+        "sizing": "auto",
+        "minVizHeight": 20,
+        "minVizWidth": 8,
+        "reduceOptions": {
+          "values": false,
+          "fields": "",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "text": {
+          "titleSize": 12,
+          "valueSize": 13
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "((DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} >= 0 and DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "{{node}}-GPU{{gpu}}",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "bargauge",
+      "title": "显存占比 · 当前",
+      "description": "当前所选显卡。超过 90% 标红，仅作负载提示，可滚动查看全部显卡。",
+      "gridPos": {
+        "x": 12,
+        "y": 22,
+        "w": 12,
+        "h": 18
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              },
+              {
+                "color": "#F17083",
+                "value": 90.00000000000001
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100,
+          "links": [
+            {
+              "title": "${__field.labels.modelName} · ${__field.labels.UUID}",
+              "url": "/d/het09-cluster?${__url_time_range}&var-node=${__field.labels.node}&var-gpu=${__field.labels.gpu}",
+              "targetBlank": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "orientation": "horizontal",
+        "namePlacement": "left",
+        "valueMode": "color",
+        "sizing": "auto",
+        "minVizHeight": 20,
+        "minVizWidth": 8,
+        "reduceOptions": {
+          "values": false,
+          "fields": "",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "text": {
+          "titleSize": 12,
+          "valueSize": 13
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "(100 * ((DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} >= 0 and DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)) / on(node, UUID, gpu, modelName) ((((DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} >= 0 and DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)) + on(node, UUID, gpu, modelName) ((DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} >= 0 and DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))) > 0))",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "legendFormat": "{{node}}-GPU{{gpu}}",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "剩余显存",
+      "description": "按卡查看可用显存。",
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "gbytes",
+          "decimals": 2,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "pointSize": 3,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 0,
+          "links": [
+            {
+              "title": "${__field.labels.modelName} · ${__field.labels.UUID}",
+              "url": "/d/het09-cluster?${__url_time_range}&var-node=${__field.labels.node}&var-gpu=${__field.labels.gpu}",
+              "targetBlank": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 350
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "((DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} >= 0 and DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)) / 1024",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{node}}-GPU{{gpu}}",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "显存占比趋势",
+      "description": "已用 / (已用 + 空闲)，分母无效时留空。",
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "pointSize": 3,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "links": [
+            {
+              "title": "${__field.labels.modelName} · ${__field.labels.UUID}",
+              "url": "/d/het09-cluster?${__url_time_range}&var-node=${__field.labels.node}&var-gpu=${__field.labels.gpu}",
+              "targetBlank": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 350
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "(100 * ((DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} >= 0 and DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)) / on(node, UUID, gpu, modelName) ((((DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} >= 0 and DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_FB_USED{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)) + on(node, UUID, gpu, modelName) ((DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} >= 0 and DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))) > 0))",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{node}}-GPU{{gpu}}",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "单卡运行状态  /  节点 $node  ·  GPU $gpu",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 50,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "核心温度",
+      "description": "曲线数据链接提供型号与 UUID。",
+      "gridPos": {
+        "x": 0,
+        "y": 51,
+        "w": 8,
+        "h": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 0,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "pointSize": 3,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "links": [
+            {
+              "title": "${__field.labels.modelName} · ${__field.labels.UUID}",
+              "url": "/d/het09-cluster?${__url_time_range}&var-node=${__field.labels.node}&var-gpu=${__field.labels.gpu}",
+              "targetBlank": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 350
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "((DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} >= 0 and DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{node}}-GPU{{gpu}}",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "单卡功率",
+      "description": "单卡读数，不跨时刻累加。",
+      "gridPos": {
+        "x": 8,
+        "y": 51,
+        "w": 8,
+        "h": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "decimals": 1,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "pointSize": 3,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 0,
+          "links": [
+            {
+              "title": "${__field.labels.modelName} · ${__field.labels.UUID}",
+              "url": "/d/het09-cluster?${__url_time_range}&var-node=${__field.labels.node}&var-gpu=${__field.labels.gpu}",
+              "targetBlank": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 350
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "((DCGM_FI_DEV_POWER_USAGE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} >= 0 and DCGM_FI_DEV_POWER_USAGE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_POWER_USAGE{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{node}}-GPU{{gpu}}",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "SM 核心频率",
+      "description": "GPU 计算核心时钟。",
+      "gridPos": {
+        "x": 16,
+        "y": 51,
+        "w": 8,
+        "h": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "MHz",
+          "decimals": 0,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "pointSize": 3,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 0,
+          "links": [
+            {
+              "title": "${__field.labels.modelName} · ${__field.labels.UUID}",
+              "url": "/d/het09-cluster?${__url_time_range}&var-node=${__field.labels.node}&var-gpu=${__field.labels.gpu}",
+              "targetBlank": true
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 350
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "((DCGM_FI_DEV_SM_CLOCK{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} >= 0 and DCGM_FI_DEV_SM_CLOCK{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"} < 9e18) and on(node, UUID) (count by(node, UUID)(DCGM_FI_DEV_SM_CLOCK{job=\"gpu-exporter\",UUID!=\"\",node=~\"${node:regex}\",gpu=~\"${gpu:regex}\"}) == 1) and on(node) ((up{job=\"gpu-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{node}}-GPU{{gpu}}",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "主机资源  /  所选节点",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 61,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "CPU 使用率 · 5 分钟",
+      "description": "对各核的空闲时间速率求平均，再换算为使用率。",
+      "gridPos": {
+        "x": 0,
+        "y": 62,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "pointSize": 3,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 350
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "(100 * (1 - avg by(node)(rate(node_cpu_seconds_total{job=\"node-exporter\",node=~\"${node:regex}\",mode=\"idle\"}[5m]))) and on(node) ((up{job=\"node-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"node-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{node}}",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "主机内存使用率",
+      "description": "按可用内存占总内存的比例换算。",
+      "gridPos": {
+        "x": 8,
+        "y": 62,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "pointSize": 3,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 350
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "100 * (1 - (node_memory_MemAvailable_bytes{job=\"node-exporter\",node=~\"${node:regex}\"} and on(node) ((up{job=\"node-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"node-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)) / ((node_memory_MemTotal_bytes{job=\"node-exporter\",node=~\"${node:regex}\"} and on(node) ((up{job=\"node-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"node-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)) > 0))",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{node}}",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "type": "timeseries",
+      "title": "根盘使用率",
+      "description": "仅统计挂载点 /，使用普通用户可用容量。",
+      "gridPos": {
+        "x": 16,
+        "y": 62,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "pointSize": 3,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 350
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "100 * (1 - (node_filesystem_avail_bytes{job=\"node-exporter\",node=~\"${node:regex}\",mountpoint=\"/\"} and on(node) ((up{job=\"node-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"node-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)) / ((node_filesystem_size_bytes{job=\"node-exporter\",node=~\"${node:regex}\",mountpoint=\"/\"} and on(node) ((up{job=\"node-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"node-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)) > 0))",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{node}}",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "timeseries",
+      "title": "可用内存",
+      "description": "主机 MemAvailable。",
+      "gridPos": {
+        "x": 0,
+        "y": 71,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "gbytes",
+          "decimals": 1,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "pointSize": 3,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 350
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "(node_memory_MemAvailable_bytes{job=\"node-exporter\",node=~\"${node:regex}\"} and on(node) ((up{job=\"node-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"node-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)) / 1073741824",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{node}}",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "type": "timeseries",
+      "title": "根盘可用空间",
+      "description": "根分区可用空间。",
+      "gridPos": {
+        "x": 8,
+        "y": 71,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "gbytes",
+          "decimals": 1,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "pointSize": 3,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 350
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "(node_filesystem_avail_bytes{job=\"node-exporter\",node=~\"${node:regex}\",mountpoint=\"/\"} and on(node) ((up{job=\"node-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"node-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1)) / 1073741824",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{node}}",
+          "interval": "5s"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "type": "timeseries",
+      "title": "网卡收发 · 5 分钟",
+      "description": "按节点汇总 eno 开头的网卡，排除容器网桥和回环。",
+      "gridPos": {
+        "x": 16,
+        "y": 71,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: MiB/s",
+          "decimals": 3,
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5794F2",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "pointSize": 3,
+            "gradientMode": "none",
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "maxHeight": 350
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "A",
+          "expr": "(sum by(node)(rate(node_network_receive_bytes_total{job=\"node-exporter\",node=~\"${node:regex}\",device=~\"eno.*\"}[5m])) / 1048576 and on(node) ((up{job=\"node-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"node-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{node}} · 接收",
+          "interval": "5s"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "B",
+          "expr": "(sum by(node)(rate(node_network_transmit_bytes_total{job=\"node-exporter\",node=~\"${node:regex}\",device=~\"eno.*\"}[5m])) / 1048576 and on(node) ((up{job=\"node-exporter\",node=~\"${node:regex}\"} and (time() - timestamp(up{job=\"node-exporter\",node=~\"${node:regex}\"}) <= 20)) == 1))",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "legendFormat": "{{node}} · 发送",
+          "interval": "5s"
+        }
+      ]
+    }
+  ],
+  "links": []
+}

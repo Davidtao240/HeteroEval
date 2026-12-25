@@ -1,0 +1,673 @@
+{
+  "apiVersion": 1,
+  "groups": [
+    {
+      "orgId": 1,
+      "name": "HeteroAI-09",
+      "folder": "HeteroAI · 集群监控",
+      "interval": "10s",
+      "rules": [
+        {
+          "uid": "het09-host-down",
+          "title": "主机采集异常",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 300,
+                "to": 0
+              },
+              "datasourceUid": "prometheus-demo",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus-demo"
+                },
+                "editorMode": "code",
+                "expr": "label_replace((1 - (min by(node)(up{job=\"node-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"node-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) or on(node) (label_replace((vector(0)),\"node\",\"lab01\",\"\",\"\") or label_replace((vector(0)),\"node\",\"lab02\",\"\",\"\") or label_replace((vector(0)),\"node\",\"lab5090\",\"\",\"\")))),\"job\",\"node-exporter\",\"\",\"\")",
+                "instant": true,
+                "intervalMs": 5000,
+                "legendFormat": "__auto",
+                "maxDataPoints": 43200,
+                "range": false,
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        0.5
+                      ],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "A",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "B",
+                "type": "threshold"
+              }
+            }
+          ],
+          "dashboardUid": "het09-cluster",
+          "panelId": 7,
+          "noDataState": "NoData",
+          "execErrState": "Error",
+          "for": "1m",
+          "annotations": {
+            "__dashboardUid__": "het09-cluster",
+            "__panelId__": "7",
+            "description": "主机采集异常标记 {{ $values.A.Value }}，1 表示异常。请检查 node-exporter 目标状态与主机连接。 持续 1m。",
+            "summary": "{{ $labels.node }} · 主机采集异常"
+          },
+          "labels": {
+            "priority": "P0",
+            "project": "heteroai",
+            "rule_id": "HOST_DOWN"
+          },
+          "isPaused": false
+        },
+        {
+          "uid": "het09-gpu-down",
+          "title": "GPU 采集异常",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 300,
+                "to": 0
+              },
+              "datasourceUid": "prometheus-demo",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus-demo"
+                },
+                "editorMode": "code",
+                "expr": "label_replace((1 - (min by(node)(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) or on(node) (label_replace((vector(0)),\"node\",\"lab01\",\"\",\"\") or label_replace((vector(0)),\"node\",\"lab02\",\"\",\"\") or label_replace((vector(0)),\"node\",\"lab5090\",\"\",\"\")))),\"job\",\"gpu-exporter\",\"\",\"\")",
+                "instant": true,
+                "intervalMs": 5000,
+                "legendFormat": "__auto",
+                "maxDataPoints": 43200,
+                "range": false,
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        0.5
+                      ],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "A",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "B",
+                "type": "threshold"
+              }
+            }
+          ],
+          "dashboardUid": "het09-cluster",
+          "panelId": 7,
+          "noDataState": "NoData",
+          "execErrState": "Error",
+          "for": "1m",
+          "annotations": {
+            "__dashboardUid__": "het09-cluster",
+            "__panelId__": "7",
+            "description": "GPU 采集异常标记 {{ $values.A.Value }}，1 表示异常。请检查 DCGM Exporter 的抓取状态与日志。 持续 1m。",
+            "summary": "{{ $labels.node }} · GPU 采集异常"
+          },
+          "labels": {
+            "priority": "P0",
+            "project": "heteroai",
+            "rule_id": "GPU_DOWN"
+          },
+          "isPaused": false
+        },
+        {
+          "uid": "het09-gpu-count",
+          "title": "可观测 GPU 数量不足",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 300,
+                "to": 0
+              },
+              "datasourceUid": "prometheus-demo",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus-demo"
+                },
+                "editorMode": "code",
+                "expr": "((count by(node)(group by(node,UUID)(((DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\"} >= 0 and DCGM_FI_DEV_GPU_UTIL{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\"} < 9e18) and on(node) (min by(node)(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) == 1)))) and on(node) (min by(node)(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) == 1)) or on(node) (0 * (min by(node)(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) == 1)))",
+                "instant": true,
+                "intervalMs": 5000,
+                "legendFormat": "__auto",
+                "maxDataPoints": 43200,
+                "range": false,
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        8
+                      ],
+                      "type": "lt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "A",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "B",
+                "type": "threshold"
+              }
+            }
+          ],
+          "dashboardUid": "het09-cluster",
+          "panelId": 7,
+          "noDataState": "NoData",
+          "execErrState": "Error",
+          "for": "1m",
+          "annotations": {
+            "__dashboardUid__": "het09-cluster",
+            "__panelId__": "7",
+            "description": "GPU 采集正常，按 UUID 去重后仅 {{ $values.A.Value }} 张，预期 8 张。请核对设备清单及驱动。 持续 1m。",
+            "summary": "{{ $labels.node }} · 可观测 GPU 数量不足"
+          },
+          "labels": {
+            "priority": "P0",
+            "project": "heteroai",
+            "rule_id": "GPU_COUNT"
+          },
+          "isPaused": false
+        },
+        {
+          "uid": "het09-gpu-temp",
+          "title": "单卡温度过高",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 300,
+                "to": 0
+              },
+              "datasourceUid": "prometheus-demo",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus-demo"
+                },
+                "editorMode": "code",
+                "expr": "label_replace((max by(node,gpu,UUID,modelName)(((DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",modelName=\"Tesla P40\"} >= 0 and DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",modelName=\"Tesla P40\"} < 9e18) and on(node) (min by(node)(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) == 1)))),\"limit\",\"80\",\"\",\"\") or label_replace((max by(node,gpu,UUID,modelName)(((DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",modelName=\"NVIDIA GeForce RTX 5090\"} >= 0 and DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",modelName=\"NVIDIA GeForce RTX 5090\"} < 9e18) and on(node) (min by(node)(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) == 1)))),\"limit\",\"82\",\"\",\"\")",
+                "instant": true,
+                "intervalMs": 5000,
+                "legendFormat": "__auto",
+                "maxDataPoints": 43200,
+                "range": false,
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 300,
+                "to": 0
+              },
+              "datasourceUid": "prometheus-demo",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus-demo"
+                },
+                "editorMode": "code",
+                "expr": "label_replace((max by(node,gpu,UUID,modelName)(((DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",modelName=\"Tesla P40\"} >= 0 and DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",modelName=\"Tesla P40\"} < 9e18) and on(node) (min by(node)(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) == 1))) > bool 80),\"limit\",\"80\",\"\",\"\") or label_replace((max by(node,gpu,UUID,modelName)(((DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",modelName=\"NVIDIA GeForce RTX 5090\"} >= 0 and DCGM_FI_DEV_GPU_TEMP{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",modelName=\"NVIDIA GeForce RTX 5090\"} < 9e18) and on(node) (min by(node)(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) == 1))) > bool 82),\"limit\",\"82\",\"\",\"\")",
+                "instant": true,
+                "intervalMs": 5000,
+                "legendFormat": "__auto",
+                "maxDataPoints": 43200,
+                "range": false,
+                "refId": "B"
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        0.5
+                      ],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "C"
+                      ]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "B",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "C",
+                "type": "threshold"
+              }
+            }
+          ],
+          "dashboardUid": "het09-cluster",
+          "panelId": 18,
+          "noDataState": "NoData",
+          "execErrState": "Error",
+          "for": "3m",
+          "annotations": {
+            "__dashboardUid__": "het09-cluster",
+            "__panelId__": "18",
+            "description": "核心温度 {{ printf \"%.2f\" $values.A.Value }} °C，高于 {{ $labels.limit }} °C。请检查散热和负载。 持续 3m。设备 {{ $labels.UUID }}。",
+            "summary": "{{ $labels.node }}-GPU{{ $labels.gpu }} · 单卡温度过高"
+          },
+          "labels": {
+            "priority": "P0",
+            "project": "heteroai",
+            "rule_id": "GPU_TEMP"
+          },
+          "isPaused": false
+        },
+        {
+          "uid": "het09-vram-low",
+          "title": "单卡剩余显存不足",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 300,
+                "to": 0
+              },
+              "datasourceUid": "prometheus-demo",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus-demo"
+                },
+                "editorMode": "code",
+                "expr": "label_replace((max by(node,gpu,UUID,modelName)(((DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",node=\"lab01\"} >= 0 and DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",node=\"lab01\"} < 9e18) and on(node) (min by(node)(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) == 1)))),\"limit\",\"4096\",\"\",\"\") or label_replace((max by(node,gpu,UUID,modelName)(((DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",node=\"lab02\"} >= 0 and DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",node=\"lab02\"} < 9e18) and on(node) (min by(node)(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) == 1)))),\"limit\",\"2048\",\"\",\"\") or label_replace((max by(node,gpu,UUID,modelName)(((DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",node=\"lab5090\"} >= 0 and DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",node=\"lab5090\"} < 9e18) and on(node) (min by(node)(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) == 1)))),\"limit\",\"1024\",\"\",\"\")",
+                "instant": true,
+                "intervalMs": 5000,
+                "legendFormat": "__auto",
+                "maxDataPoints": 43200,
+                "range": false,
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 300,
+                "to": 0
+              },
+              "datasourceUid": "prometheus-demo",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus-demo"
+                },
+                "editorMode": "code",
+                "expr": "label_replace((max by(node,gpu,UUID,modelName)(((DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",node=\"lab01\"} >= 0 and DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",node=\"lab01\"} < 9e18) and on(node) (min by(node)(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) == 1))) < bool 4096),\"limit\",\"4096\",\"\",\"\") or label_replace((max by(node,gpu,UUID,modelName)(((DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",node=\"lab02\"} >= 0 and DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",node=\"lab02\"} < 9e18) and on(node) (min by(node)(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) == 1))) < bool 2048),\"limit\",\"2048\",\"\",\"\") or label_replace((max by(node,gpu,UUID,modelName)(((DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",node=\"lab5090\"} >= 0 and DCGM_FI_DEV_FB_FREE{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\",UUID!=\"\",gpu!=\"\",node=\"lab5090\"} < 9e18) and on(node) (min by(node)(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"gpu-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) == 1))) < bool 1024),\"limit\",\"1024\",\"\",\"\")",
+                "instant": true,
+                "intervalMs": 5000,
+                "legendFormat": "__auto",
+                "maxDataPoints": 43200,
+                "range": false,
+                "refId": "B"
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        0.5
+                      ],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "C"
+                      ]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "B",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "C",
+                "type": "threshold"
+              }
+            }
+          ],
+          "dashboardUid": "het09-cluster",
+          "panelId": 15,
+          "noDataState": "NoData",
+          "execErrState": "Error",
+          "for": "5m",
+          "annotations": {
+            "__dashboardUid__": "het09-cluster",
+            "__panelId__": "15",
+            "description": "可用显存 {{ printf \"%.2f\" $values.A.Value }} MiB，低于 {{ $labels.limit }} MiB。请检查常驻模型与并发配置。 持续 5m。设备 {{ $labels.UUID }}。",
+            "summary": "{{ $labels.node }}-GPU{{ $labels.gpu }} · 单卡剩余显存不足"
+          },
+          "labels": {
+            "priority": "P1",
+            "project": "heteroai",
+            "rule_id": "VRAM_LOW"
+          },
+          "isPaused": false
+        },
+        {
+          "uid": "het09-ram-low",
+          "title": "主机可用内存不足",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 300,
+                "to": 0
+              },
+              "datasourceUid": "prometheus-demo",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus-demo"
+                },
+                "editorMode": "code",
+                "expr": "100 * max by(node)(node_memory_MemAvailable_bytes{job=\"node-exporter\",node=~\"lab01|lab02|lab5090\"} and on(node) (min by(node)(up{job=\"node-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"node-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) == 1)) / (max by(node)(node_memory_MemTotal_bytes{job=\"node-exporter\",node=~\"lab01|lab02|lab5090\"} and on(node) (min by(node)(up{job=\"node-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"node-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) == 1)) > 0)",
+                "instant": true,
+                "intervalMs": 5000,
+                "legendFormat": "__auto",
+                "maxDataPoints": 43200,
+                "range": false,
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        10
+                      ],
+                      "type": "lt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "A",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "B",
+                "type": "threshold"
+              }
+            }
+          ],
+          "dashboardUid": "het09-cluster",
+          "panelId": 25,
+          "noDataState": "NoData",
+          "execErrState": "Error",
+          "for": "5m",
+          "annotations": {
+            "__dashboardUid__": "het09-cluster",
+            "__panelId__": "25",
+            "description": "可用内存占比 {{ printf \"%.2f\" $values.A.Value }}%，低于 10%。请核对内存趋势与进程。 持续 5m。",
+            "summary": "{{ $labels.node }} · 主机可用内存不足"
+          },
+          "labels": {
+            "priority": "P1",
+            "project": "heteroai",
+            "rule_id": "RAM_LOW"
+          },
+          "isPaused": false
+        },
+        {
+          "uid": "het09-disk-high",
+          "title": "根盘空间不足",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 300,
+                "to": 0
+              },
+              "datasourceUid": "prometheus-demo",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus-demo"
+                },
+                "editorMode": "code",
+                "expr": "100 * (1 - max by(node)(node_filesystem_avail_bytes{job=\"node-exporter\",node=~\"lab01|lab02|lab5090\",mountpoint=\"/\"} and on(node) (min by(node)(up{job=\"node-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"node-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) == 1)) / (max by(node)(node_filesystem_size_bytes{job=\"node-exporter\",node=~\"lab01|lab02|lab5090\",mountpoint=\"/\"} and on(node) (min by(node)(up{job=\"node-exporter\",node=~\"lab01|lab02|lab5090\"} and (time() - timestamp(up{job=\"node-exporter\",node=~\"lab01|lab02|lab5090\"}) <= 20)) == 1)) > 0))",
+                "instant": true,
+                "intervalMs": 5000,
+                "legendFormat": "__auto",
+                "maxDataPoints": 43200,
+                "range": false,
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        90
+                      ],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ],
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "expression": "A",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "B",
+                "type": "threshold"
+              }
+            }
+          ],
+          "dashboardUid": "het09-cluster",
+          "panelId": 24,
+          "noDataState": "NoData",
+          "execErrState": "Error",
+          "for": "5m",
+          "annotations": {
+            "__dashboardUid__": "het09-cluster",
+            "__panelId__": "24",
+            "description": "根盘使用率 {{ printf \"%.2f\" $values.A.Value }}%，超过 90%。请检查日志与缓存增长。 持续 5m。",
+            "summary": "{{ $labels.node }} · 根盘空间不足"
+          },
+          "labels": {
+            "priority": "P1",
+            "project": "heteroai",
+            "rule_id": "DISK_HIGH"
+          },
+          "isPaused": false
+        }
+      ]
+    }
+  ]
+}

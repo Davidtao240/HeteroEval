@@ -1,0 +1,171 @@
+{
+  "request": {
+    "from_ms": 1796054400000,
+    "to_ms": 1796058000000,
+    "range": "1h"
+  },
+  "live": {
+    "as_of_ms": 1796058000000,
+    "source": "demo",
+    "nodes": [
+      "demo-a",
+      "demo-b"
+    ],
+    "node": null,
+    "expected_cards": 2,
+    "observed_cards": 2,
+    "power_w": 300,
+    "latest_ms": 1796057999000,
+    "quality": "valid",
+    "reasons": []
+  },
+  "history": {
+    "source": "demo",
+    "node": null,
+    "range": "1h",
+    "from_ms": 1796054400000,
+    "to_ms": 1796058000000,
+    "created_ms": 1796058600000,
+    "expected_cards": 2,
+    "quality": "valid",
+    "provisional": false,
+    "reasons": [],
+    "coverage": 1,
+    "covered_ms": 3600000,
+    "energy_kwh": 0.3,
+    "avg_power_w": 300,
+    "cost": null,
+    "cost_reason": "not_month",
+    "points": [
+      {
+        "from_ms": 1796054400000,
+        "to_ms": 1796054700000,
+        "coverage": 1,
+        "avg_power_w": 300,
+        "energy_kwh": 0.025,
+        "cumulative_kwh": 0.025
+      },
+      {
+        "from_ms": 1796054700000,
+        "to_ms": 1796055000000,
+        "coverage": 1,
+        "avg_power_w": 300,
+        "energy_kwh": 0.025,
+        "cumulative_kwh": 0.05
+      },
+      {
+        "from_ms": 1796055000000,
+        "to_ms": 1796055300000,
+        "coverage": 1,
+        "avg_power_w": 300,
+        "energy_kwh": 0.025,
+        "cumulative_kwh": 0.075
+      },
+      {
+        "from_ms": 1796055300000,
+        "to_ms": 1796055600000,
+        "coverage": 1,
+        "avg_power_w": 300,
+        "energy_kwh": 0.025,
+        "cumulative_kwh": 0.1
+      },
+      {
+        "from_ms": 1796055600000,
+        "to_ms": 1796055900000,
+        "coverage": 1,
+        "avg_power_w": 300,
+        "energy_kwh": 0.025,
+        "cumulative_kwh": 0.125
+      },
+      {
+        "from_ms": 1796055900000,
+        "to_ms": 1796056200000,
+        "coverage": 1,
+        "avg_power_w": 300,
+        "energy_kwh": 0.025,
+        "cumulative_kwh": 0.15
+      },
+      {
+        "from_ms": 1796056200000,
+        "to_ms": 1796056500000,
+        "coverage": 1,
+        "avg_power_w": 300,
+        "energy_kwh": 0.025,
+        "cumulative_kwh": 0.175
+      },
+      {
+        "from_ms": 1796056500000,
+        "to_ms": 1796056800000,
+        "coverage": 1,
+        "avg_power_w": 300,
+        "energy_kwh": 0.025,
+        "cumulative_kwh": 0.2
+      },
+      {
+        "from_ms": 1796056800000,
+        "to_ms": 1796057100000,
+        "coverage": 1,
+        "avg_power_w": 300,
+        "energy_kwh": 0.025,
+        "cumulative_kwh": 0.225
+      },
+      {
+        "from_ms": 1796057100000,
+        "to_ms": 1796057400000,
+        "coverage": 1,
+        "avg_power_w": 300,
+        "energy_kwh": 0.025,
+        "cumulative_kwh": 0.25
+      },
+      {
+        "from_ms": 1796057400000,
+        "to_ms": 1796057700000,
+        "coverage": 1,
+        "avg_power_w": 300,
+        "energy_kwh": 0.025,
+        "cumulative_kwh": 0.275
+      },
+      {
+        "from_ms": 1796057700000,
+        "to_ms": 1796058000000,
+        "coverage": 1,
+        "avg_power_w": 300,
+        "energy_kwh": 0.025,
+        "cumulative_kwh": 0.3
+      }
+    ],
+    "by_node": [
+      {
+        "key": "demo-b",
+        "cards": 1,
+        "energy_kwh": 0.2,
+        "share": 0.6666666666666666
+      },
+      {
+        "key": "demo-a",
+        "cards": 1,
+        "energy_kwh": 0.1,
+        "share": 0.3333333333333333
+      }
+    ],
+    "by_model": [
+      {
+        "key": "Demo GPU",
+        "cards": 2,
+        "energy_kwh": 0.3,
+        "share": 1
+      }
+    ]
+  },
+  "pending": {
+    "query_id": "demo-window",
+    "retry_after_s": 2
+  },
+  "error": {
+    "detail": {
+      "code": "monitor_unavailable",
+      "message": "monitor_unavailable",
+      "retryable": true
+    }
+  }
+}

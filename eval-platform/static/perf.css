@@ -1,0 +1,57 @@
+#view-perf{min-width:0;color:#18304f;font-size:13px}
+#view-perf :is(input,select){min-width:0;max-width:100%}
+#view-perf :is(input:not([type=checkbox],[type=file]),select){
+ box-sizing:border-box;background-color:#fff;color:#10233e;border:1px solid #94a8bf;
+ border-radius:7px;padding:8px 11px;font-size:14px;font-weight:500;line-height:1.45;min-height:40px;width:100%
+}
+#view-perf select{appearance:auto;cursor:pointer}
+#view-perf :is(input,select):hover{border-color:#52739d}
+#view-perf :is(input,select):focus{border-color:#245ce0;outline:3px solid #c8dbff;outline-offset:0}
+#view-perf input::placeholder{color:#61748d;opacity:1;font-weight:400}
+#view-perf input[type=checkbox]{appearance:auto;vertical-align:middle;margin-right:5px}
+#view-perf [hidden]{display:none!important}
+#pfForm h3{font-size:16px;font-weight:700;margin-top:20px;padding-top:16px;border-top:1px solid #e4eaf3}
+#pfForm p{line-height:1.65;color:#465d7a;margin:8px 0}
+#pfForm #pfEp{padding:9px 12px;background:#f5f8fc;border-radius:6px}
+#pfForm .pf-steps{display:flex;gap:8px;background:#f3f6fb;padding:5px;margin:0 0 18px}
+#pfForm .pf-steps span{flex:1;text-align:center;padding:8px 2px;color:#4b6079;font-weight:600}
+#pfForm .pf-steps [aria-current]{background:white;color:#174bce;border-radius:6px;box-shadow:0 1px 4px #234b8626}
+#pfNav{border-top:1px solid #e4eaf3;justify-content:flex-end;margin:18px 0 0;padding-top:16px}
+#pfNav .btn{font-size:14px;min-height:40px;padding:8px 18px}
+#pfForm .pf-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:16px 18px}
+#pfForm .pf-deploy{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1100px){#pfForm .pf-deploy{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){#pfForm .pf-deploy{grid-template-columns:1fr}}
+#view-perf fieldset{border:0;min-width:0;padding:12px 0}
+#view-perf legend{font-size:20px;font-weight:750}
+.pf-grid,#pfCards,#pfPlots{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));margin:18px 0}
+#pfPlots{grid-template-columns:repeat(2,minmax(0,1fr))}
+#pfPlots>div{height:232px;min-width:0}
+.pf-panel,#pfCards>div,#pfPlots>div{background:white;border:1px solid #dfe6f2;border-radius:12px;padding:16px;margin-bottom:12px;overflow-wrap:anywhere}
+#pfCards{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:0}
+#pfCards>div{color:#546986}
+#pfCards strong{display:block;font-size:22px;color:#123a82;margin-top:8px}
+.pf-grid label{display:grid;min-width:0;gap:7px;align-content:center;font-weight:650;font-size:14px}
+.pf-head,.pf-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.pf-head{justify-content:space-between}
+.pf-head h1{font-size:24px;overflow-wrap:anywhere}
+#view-perf .pf-actions :is(input,select){width:auto}
+.pf-scroll{overflow:auto;max-height:520px;margin:12px 0}
+#view-perf table{width:100%;table-layout:auto;min-width:0}
+#view-perf :is(th,td){padding:11px 9px;text-align:left;white-space:nowrap;width:auto}
+#view-perf small{display:block;color:#617692;margin-top:6px}
+#view-perf pre{white-space:pre-wrap}
+#view-perf summary{color:#1d57ca;cursor:pointer;margin:10px 0}
+.pf-steps,.pf-alert,.pf-empty{background:#eff5ff;color:#1b50bc;border-radius:8px;padding:12px 15px;margin:14px 0}
+.pf-alert{background:#fff8e6;color:#895509}
+#pfControls{position:sticky;top:52px;background:#f7faff;padding:8px 0;z-index:4}
+#view-perf [data-p=stop]{color:#ba2020;border-color:#ef9090}
+@media(max-width:900px){
+ #pfPlots{grid-template-columns:1fr}
+ #pfRows :is(tbody,tr,td){display:block;white-space:normal;padding:5px;overflow-wrap:anywhere}
+ #pfRows thead{display:none}
+ #pfRows tr{border:1px solid #d9e3f8;margin-bottom:10px}
+ #pfRows td:nth-child(5):before{content:"目标 / 峰值　"}
+ #pfRows td:nth-child(6):before{content:"集群 tok/s　"}
+ #pfRows td:nth-child(7):before{content:"成功率　"}
+}
